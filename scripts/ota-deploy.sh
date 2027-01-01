@@ -15,7 +15,8 @@ set -eu
 
 HOST=${1:?usage: $0 HOST [BUNDLE]}
 BUNDLE=${2:-}
-BOOT_TIMEOUT=${BOOT_TIMEOUT:-600}
+# A fallback takes three failed boots (3 x ~4 min) plus the old slot's boot.
+BOOT_TIMEOUT=${BOOT_TIMEOUT:-1200}
 SSH_OPTS=${SSH_OPTS:-}
 
 if [ -z "$BUNDLE" ]; then
@@ -46,16 +47,18 @@ if ! rsh "rauc install $remote"; then
 fi
 rsh "rm -f $remote"
 
+boot_id=$(rsh cat /proc/sys/kernel/random/boot_id)
 echo "== rebooting"
 rsh "systemctl reboot" || true
-sleep 20
 
 deadline=$(( $(date +%s) + BOOT_TIMEOUT ))
 while :; do
-    # geophone-health.service finishes (or reboots on failure) before
-    # rauc-mark-good runs; wait for mark-good to have run.
-    state=$(rsh "systemctl show -p ActiveState --value rauc-mark-good.service" 2>/dev/null || true)
-    if [ "$state" = "active" ]; then
+    # Wait for a new boot (boot_id changed) in which rauc-mark-good has run;
+    # geophone-health.service passes (or reboots on failure) before it.
+    now=$(rsh "cat /proc/sys/kernel/random/boot_id; systemctl show -p ActiveState --value rauc-mark-good.service" 2>/dev/null || true)
+    new_id=$(echo "$now" | sed -n 1p)
+    state=$(echo "$now" | sed -n 2p)
+    if [ -n "$new_id" ] && [ "$new_id" != "$boot_id" ] && [ "$state" = "active" ]; then
         break
     fi
     if [ "$(date +%s)" -ge "$deadline" ]; then

@@ -1,10 +1,9 @@
 [Unit]
 Description=Grow the data partition (p4) to the end of the SD card
 DefaultDependencies=no
-Before=data.mount local-fs-pre.target
-Wants=local-fs-pre.target
 After=dev-mmcblk0.device
 Requires=dev-mmcblk0.device
+Before=systemd-fsck@dev-mmcblk0p4.service data.mount
 
 [Service]
 Type=oneshot
@@ -13,4 +12,4 @@ RemainAfterExit=yes
 ExecStart=-parted --script /dev/mmcblk0 resizepart 4 100%
 
 [Install]
-WantedBy=local-fs-pre.target
+WantedBy=local-fs.target
