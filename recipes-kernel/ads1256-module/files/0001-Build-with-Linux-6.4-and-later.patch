@@ -5,8 +5,8 @@ class_create() lost its owner argument in Linux 6.4.
 
 Upstream-Status: Pending
 ---
- source/ads1256.c | 4 ++++
- 1 file changed, 4 insertions(+)
+ source/ads1256.c | 5 +++++
+ 1 file changed, 5 insertions(+)
 
 diff --git a/source/ads1256.c b/source/ads1256.c
 --- a/source/ads1256.c

@@ -19,7 +19,7 @@ do_install:prepend() {
 
 do_install:append() {
     # Prebuilt GUI launchers (32- and 64-bit ARM): the image is headless.
-    rm -v ${D}${bindir}/pijuice_gui32 ${D}${bindir}/pijuice_gui64
+    rm -fv ${D}${bindir}/pijuice_gui32 ${D}${bindir}/pijuice_gui64
 
     rm -rv ${D}${datadir}
 }
