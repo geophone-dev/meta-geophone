@@ -137,7 +137,7 @@ ADDONS = " \
 "
 
 KERNEL_MODULES = " \
-    ads1256-mod \
+    geophone-kernel-modules \
 "
 
 SW_UPDATE = " \
