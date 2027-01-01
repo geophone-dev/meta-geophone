@@ -19,6 +19,7 @@ DEPENDS += "dtc-native"
 
 # module.bbclass splits the modules into kernel-module-ads1256 and kernel-module-ti-ads1262;
 # ${PN} itself pulls in both.
+RPROVIDES:${PN} += "kernel-module-ads1256 kernel-module-ti-ads1262"
 MAKE_TARGETS = "modules dtbo"
 
 GEOPHONE_OVERLAYS = "ads1256/ads1256-waveshare.dtbo ti-ads1262/ads1263-waveshare.dtbo"
