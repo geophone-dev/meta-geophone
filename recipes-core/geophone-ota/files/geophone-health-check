@@ -14,6 +14,8 @@
 # Otherwise it passes anyway and records the slot: a slot that worked before,
 # or a freshly flashed card (no file yet, both slots hold the same image),
 # must not be driven into a reboot loop by a missing network cable.
+# Without /data (no state file) it fails if the other slot still has U-Boot
+# tries left.
 
 HEALTH_TIMEOUT=${HEALTH_TIMEOUT:-180}
 STATE=/data/rauc/last-good-slot
@@ -44,13 +46,25 @@ deadline=$(( $(date +%s) + HEALTH_TIMEOUT ))
 while :; do
     reason=$(check) && break
     if [ "$(date +%s)" -ge "$deadline" ]; then
-        last=$(cat "$STATE" 2>/dev/null)
-        if [ -n "$last" ] && [ "$last" != "$slot" ]; then
-            echo "new slot $slot unhealthy ($reason): failing it, slot $last was good"
+        if mountpoint -q /data; then
+            last=$(cat "$STATE" 2>/dev/null)
+            if [ -n "$last" ] && [ "$last" != "$slot" ]; then
+                echo "new slot $slot unhealthy ($reason): failing it, slot $last was good"
+                exit 1
+            fi
+            echo "slot $slot unhealthy ($reason), but no other good slot is known: not failing it"
+            echo "$slot" > "$STATE.tmp" && mv "$STATE.tmp" "$STATE"
+            exit 0
+        fi
+        # No /data, so no state file: fail if U-Boot can still boot the other slot.
+        case $slot in A) other=B ;; *) other=A ;; esac
+        left=$(fw_printenv -n "BOOT_${other}_LEFT" 2>/dev/null || echo 0)
+        if [ "${left:-0}" -gt 0 ] 2>/dev/null; then
+            echo "slot $slot unhealthy ($reason): failing it, slot $other has $left tries left"
             exit 1
         fi
-        echo "slot $slot unhealthy ($reason), but no other good slot is known: not failing it"
-        break
+        echo "slot $slot unhealthy ($reason), no other slot to fall back to: not failing it"
+        exit 0
     fi
     sleep 5
 done
