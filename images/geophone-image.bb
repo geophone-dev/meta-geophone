@@ -144,6 +144,7 @@ SW_UPDATE = " \
     swupdate \
     swupdate-tools \
     libubootenv-bin \
+    u-boot-env \
 "
 
 IMAGE_INSTALL += " \
