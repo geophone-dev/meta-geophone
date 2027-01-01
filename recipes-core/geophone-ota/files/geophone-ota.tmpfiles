@@ -1,3 +1,4 @@
-# Directories on the data partition that survive RAUC updates.
+# Directories on the data partition that survive RAUC updates. /data is
+# mounted nofail, so these may run before it; the users create them too.
 d /data/rauc 0755 root root -
 d /data/ssh  0755 root root -
