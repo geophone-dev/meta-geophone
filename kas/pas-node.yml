@@ -1,0 +1,28 @@
+# PAS node hardware on a Raspberry Pi 4, added on top of a board file:
+#
+#   kas build kas/raspberrypi4-64.yml:kas/pas-node.yml
+#
+# Same pins as geophone-adc-hat and as the Waveshare ADS1263 HAT used as a stand-in
+# (geophone-node docs/ads1263-hat.md, tools/pi-soak/setup-pi.sh ads1263):
+#   - SPI0 with one chip select on GPIO22 (spidev0.0); DRDY GPIO17, RESET GPIO18.
+#     No PWM on GPIO18: it is the HAT's RESET.
+#   - GNSS module on UART0 (GPIO14/15, /dev/serial0), Bluetooth off; PPS on GPIO8.
+#     So there is no serial console: log in over SSH or HDMI.
+#   - CPU 3 isolated for the reading thread (geod --rt-prio 40 --cpu 3).
+#   - chrony + gpsd instead of ntpd (pas-node-conf).
+header:
+  version: 18
+
+local_conf_header:
+  pas-node: |
+    # spi0-1cs below replaces dtparam=spi=on (which would claim GPIO8 as CE0).
+    # forcevariable: base.yml's "rpi" block sets "1" and kas writes it after this one.
+    ENABLE_SPI_BUS:forcevariable = "0"
+    RPI_EXTRA_CONFIG = "\n# PAS node (kas/pas-node.yml)\ndtoverlay=disable-bt\ndtoverlay=pps-gpio,gpiopin=8\ndtoverlay=spi0-1cs,cs0_pin=22\n"
+    # UART0 belongs to the GNSS module: no kernel console or getty on it.
+    CMDLINE_SERIAL = ""
+    SERIAL_CONSOLES = ""
+    GEOPHONE_UBOOT_NO_AUTOBOOT_STOP = "1"
+    ISOLATED_CPUS = "3"
+    IMAGE_INSTALL:append:pn-geophone-image = " pas-node-conf"
+    IMAGE_INSTALL:remove:pn-geophone-image = "ntp ntp-tickadj"
