@@ -9,7 +9,7 @@
 #   - chrony + gpsd instead of ntpd and timesyncd (pas-node-conf).
 #
 # Options, default first. Change them with "=" in a local_conf_header block of your own kas
-# file added after this one, or in build/conf/local.conf:
+# file added to the command line (kas rewrites build/conf/local.conf on every run):
 #   GEOPHONE_ADC_DRIVER  "iio"    kernel driver ti-ads1262 + overlay ads1263-waveshare,
 #                                 geod --adc iio (it takes SPI0 over from spidev)
 #                        "spidev" spidev0.0, geod --adc ads1263
@@ -48,8 +48,9 @@ local_conf_header:
 
     # With the GNSS module on UART0: no kernel console or getty there, and U-Boot must not
     # stop autoboot on the NMEA it receives.
-    CMDLINE_SERIAL = "${@'' if d.getVar('GEOPHONE_GNSS') == 'uart' else 'console=serial0,115200'}"
-    SERIAL_CONSOLES = "${@'' if d.getVar('GEOPHONE_GNSS') == 'uart' else '115200;ttyS0'}"
+    OVERRIDES .= ":gnss-${GEOPHONE_GNSS}"
+    CMDLINE_SERIAL:gnss-uart = ""
+    SERIAL_CONSOLES:gnss-uart = ""
     GEOPHONE_UBOOT_NO_AUTOBOOT_STOP = "${@'1' if d.getVar('GEOPHONE_GNSS') == 'uart' else '0'}"
 
     ISOLATED_CPUS = "3"
