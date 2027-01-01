@@ -70,6 +70,13 @@ EOT
     ln -sf ${systemd_system_unitdir}/gpsd.service \
         ${D}${sysconfdir}/systemd/system/multi-user.target.wants/gpsd.service
 
+    # chronyd stops if /dev/pps0 is missing when it starts: load pps-gpio early instead
+    # of waiting for udev coldplug.
+    if [ "${GEOPHONE_PPS}" = 1 ]; then
+        install -d ${D}${sysconfdir}/modules-load.d
+        echo pps-gpio > ${D}${sysconfdir}/modules-load.d/geophone-pps.conf
+    fi
+
     if [ "${GEOPHONE_ADC_DRIVER}" = iio ]; then
         # The driver and the hrtimer trigger that geod --adc iio configures via configfs.
         install -d ${D}${sysconfdir}/modules-load.d
@@ -87,5 +94,6 @@ ALTERNATIVE_PRIORITY[gpsd-defaults] = "20"
 
 RDEPENDS:${PN} = "chrony chronyc gpsd gps-utils pps-tools \
     ${@bb.utils.contains('GEOPHONE_GNSS', 'usb', 'kernel-module-cdc-acm kernel-module-cp210x kernel-module-pl2303 kernel-module-ch341 kernel-module-ftdi-sio', '', d)} \
+    ${@'kernel-module-pps-gpio' if d.getVar('GEOPHONE_PPS') == '1' else ''} \
     ${@bb.utils.contains('GEOPHONE_ADC_DRIVER', 'iio', 'geophone-kernel-modules kernel-module-iio-trig-hrtimer', '', d)} \
 "

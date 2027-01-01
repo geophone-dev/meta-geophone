@@ -1,3 +1,5 @@
 # PAS node: the USB GNSS receiver as /dev/gnss-usb, whether it is ttyACM* (u-blox and most
 # modules with USB) or ttyUSB* (USB-serial adapters). ModemManager must not probe it.
+# It matches every USB serial port: plug in only the GNSS receiver, or narrow the match
+# with ATTRS{idVendor}/ATTRS{idProduct} of your receiver.
 SUBSYSTEM=="tty", KERNEL=="ttyACM[0-9]*|ttyUSB[0-9]*", SYMLINK+="gnss-usb", ENV{ID_MM_DEVICE_IGNORE}="1", TAG+="systemd"
