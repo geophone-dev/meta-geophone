@@ -1,22 +1,20 @@
-DESCRIPTION = "Console utility which reads data from ADC1256 and writes it to stdout"
+DESCRIPTION = "Library and console utility which read data from ADS1256/ADS1263 and write it to stdout"
 SECTION = "devel"
-LICENSE = "GPLv3"
-LIC_FILES_CHKSUM ?= "file://${COMMON_LICENSE_DIR}/GPL-3.0-only;md5=c79ff39f19dfec6d293b95dea7b07891"
+LICENSE = "Apache-2.0"
+LIC_FILES_CHKSUM = "file://LICENSE;md5=3b83ef96387f14655fc854ddc3c6bd57"
 
 DEPENDS += " \
     wiring-pi \
     bcm2835 \
-    cli11 \ 
-    concurrentqueue \ 
-    asio \ 
-    spdlog \ 
+    cli11 \
+    concurrentqueue \
+    asio \
+    spdlog \
     date \
-    pkgconfig-native \
     "
 
+PV = "0.0.1+git"
 SRCREV = "26107643119deeacdf01a2816607685170b83437"
-SRC_URI = "git://github.com/zuckerman-dev/adc-reader.git;protocol=https;branch=master"
+SRC_URI = "git://github.com/geophone-dev/adc-reader.git;protocol=https;branch=master"
 
-S = "${WORKDIR}/git"
-
-inherit cmake
+inherit cmake pkgconfig

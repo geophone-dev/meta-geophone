@@ -6,7 +6,7 @@ LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/MIT;md5=0835ade698e0bcf8506ecda
 SRC_URI += "file://init \
             file://firewall.rules"
 
-S = "${WORKDIR}"
+S = "${UNPACKDIR}"
 
 inherit update-rc.d
 INITSCRIPT_NAME = "firewall"
@@ -18,6 +18,6 @@ do_install() {
     install -m 0744 firewall.rules ${D}${sysconfdir}
 }
 
-FILES_${PN} = "${sysconfdir}"
+FILES:${PN} = "${sysconfdir}"
 
-RDEPENDS_${PN} = "iptables"
+RDEPENDS:${PN} = "iptables"

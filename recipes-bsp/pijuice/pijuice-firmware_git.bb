@@ -1,6 +1,5 @@
 include pijuice.inc 
 
-S = "${WORKDIR}/git"
 
 do_install() {
     install -d 0755 ${D}${sysconfdir}/pijuice/battery

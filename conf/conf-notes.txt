@@ -1,4 +1,0 @@
-Some custom targets are
-
-    geophone-image
-

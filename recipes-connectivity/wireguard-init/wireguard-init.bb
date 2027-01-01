@@ -5,7 +5,7 @@ LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/MIT;md5=0835ade698e0bcf8506ecda
 
 SRC_URI = "file://init"
 
-S = "${WORKDIR}"
+S = "${UNPACKDIR}"
 
 inherit update-rc.d
 INITSCRIPT_NAME = "wireguard"
@@ -16,6 +16,6 @@ do_install() {
     install -m 0755 init ${D}${sysconfdir}/init.d/wireguard
 }
 
-FILES_${PN} = "${sysconfdir}"
+FILES:${PN} = "${sysconfdir}"
 
-RDEPENDS_${PN} = "wireguard-tools"
+RDEPENDS:${PN} = "wireguard-tools"
