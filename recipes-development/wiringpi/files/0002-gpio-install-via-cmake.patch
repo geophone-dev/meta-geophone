@@ -5,6 +5,8 @@ Subject: [PATCH 2/2] gpio: install via cmake
 
 rename to gpio
 install in /usr/bin
+
+Upstream-Status: Inappropriate [oe specific]
 ---
  CMakeLists.txt | 2 ++
  1 file changed, 2 insertions(+)

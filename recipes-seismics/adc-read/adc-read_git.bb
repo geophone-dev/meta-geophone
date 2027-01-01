@@ -15,6 +15,8 @@ DEPENDS += " \
 
 PV = "0.0.1+git"
 SRCREV = "26107643119deeacdf01a2816607685170b83437"
-SRC_URI = "git://github.com/geophone-dev/adc-reader.git;protocol=https;branch=master"
+SRC_URI = "git://github.com/geophone-dev/adc-reader.git;protocol=https;branch=master \
+           file://0001-Link-the-adcr-library-with-spdlog.patch \
+          "
 
 inherit cmake pkgconfig

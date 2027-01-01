@@ -4,6 +4,8 @@ Date: Mon, 31 May 2021 22:03:27 +0200
 Subject: [PATCH] Modernize cmake
 
 properly export targets
+
+Upstream-Status: Inappropriate [oe specific]
 ---
  CMakeLists.txt                 | 68 ++++++++++++++++++++++++++++++++--
  concurrentqueueConfig.cmake.in |  3 ++

@@ -1,0 +1,24 @@
+From: Claude <noreply@anthropic.com>
+Subject: [PATCH] Link the adcr library with spdlog
+
+The library sources include spdlog, but only the adcr executable linked
+it, so the library was compiled without spdlog's definitions (such as
+SPDLOG_FMT_EXTERNAL) and failed with a packaged spdlog that uses an
+external fmt.
+
+Upstream-Status: Pending
+---
+ CMakeLists.txt | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -40,6 +40,7 @@ find_package(concurrentqueue REQUIRED)
+ set(TARGET_ADC ${PROJECT_NAME})
+ add_library(${TARGET_ADC} SHARED ${ADC_SOURCES})
+ target_link_libraries(${TARGET_ADC} PUBLIC bcm2835::bcm2835)
++target_link_libraries(${TARGET_ADC} PRIVATE spdlog::spdlog)
+ target_compile_definitions(${TARGET_ADC} PUBLIC -DRPI=1 -DUSE_BCM2835_LIB=1)
+ target_include_directories(${TARGET_ADC} 
+     PUBLIC 

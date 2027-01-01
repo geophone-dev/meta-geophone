@@ -3,6 +3,7 @@ From: Mikhail Tsukerman <miketsukerman@gmail.com>
 Date: Tue, 7 Nov 2023 01:30:25 +0100
 Subject: [PATCH] Fix setuptools issue
 
+Upstream-Status: Inappropriate [oe specific]
 ---
  Software/Source/setup.py | 2 +-
  1 file changed, 1 insertion(+), 1 deletion(-)

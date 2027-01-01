@@ -4,6 +4,8 @@ Date: Tue, 16 Mar 2021 22:15:11 +0100
 Subject: [PATCH] Add support for cmake
 
 Write cmake build scripts for library and examples
+
+Upstream-Status: Inappropriate [oe specific]
 ---
  CMakeLists.txt       | 144 +++++++++++++++++++++++++++++++++++++++++++
  mseedConfig.cmake.in |   3 +
