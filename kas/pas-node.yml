@@ -26,3 +26,5 @@ local_conf_header:
     ISOLATED_CPUS = "3"
     IMAGE_INSTALL:append:pn-geophone-image = " pas-node-conf"
     IMAGE_INSTALL:remove:pn-geophone-image = "ntp ntp-tickadj"
+    # chrony keeps the time: no systemd-timesyncd next to it.
+    PACKAGECONFIG:remove:pn-systemd = "timesyncd"
