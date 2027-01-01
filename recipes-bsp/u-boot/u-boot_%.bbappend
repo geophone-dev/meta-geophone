@@ -1,10 +1,3 @@
+# meta-raspberrypi installs /etc/fw_env.config. raspberrypi3 and
+# raspberrypi0-wifi use our own copy (files/<machine>/fw_env.config).
 FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
-
-SRC_URI:append:class-target = " file://fw_env.config"
-
-do_install:append:class-target() {
-	install -d ${D}${sysconfdir}
-	install -m 644 ${UNPACKDIR}/fw_env.config ${D}${sysconfdir}
-}
-
-FILES:${PN}:append:class-target = " ${sysconfdir}"

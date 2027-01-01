@@ -1,6 +1,27 @@
-saveenv
 fdt addr ${fdt_addr} && fdt get value bootargs /chosen bootargs
-if env exists rpipart;then echo Booting from mmcblk0p${rpipart};else setenv rpipart 2;echo rpipart not set, default to ${rpipart};fi
-load mmc 0:1 ${kernel_addr_r} @@KERNEL_IMAGETYPE@@
-setenv bootargs "${bootargs} root=/dev/mmcblk0p${rpipart}"
-@@KERNEL_BOOTCMD@@ ${kernel_addr_r} - ${fdt_addr}
+
+# A/B update (SWUpdate): root partition number comes from the U-Boot
+# variable "rpipart", default 2.
+if env exists rpipart; then echo Booting from mmcblk0p${rpipart}; else setenv rpipart 2; echo rpipart not set, default to ${rpipart}; fi
+
+# Load the kernel from the bootflow device; fall back to BOOT_MEDIA 0:1.
+if test -n "${devtype}" -a -n "${devnum}" -a -n "${distro_bootpart}"; then
+    fatload ${devtype} ${devnum}:${distro_bootpart} ${kernel_addr_r} @@KERNEL_IMAGETYPE@@
+else
+    fatload @@BOOT_MEDIA@@ 0:1 ${kernel_addr_r} @@KERNEL_IMAGETYPE@@
+fi
+
+if test $? = 0; then
+    # Create uboot.env once (so fw_setenv / SWUpdate can change rpipart),
+    # only when booted from mmc 0:1 and without the per-boot variables.
+    if test "${devtype}" = mmc -a "${devnum}" = 0 -a "${distro_bootpart}" = 1 -a ! -e mmc 0:1 uboot.env; then
+        env delete devtype devnum distro_bootpart prefix
+        saveenv
+    fi
+
+    setenv bootargs "${bootargs} root=/dev/mmcblk0p${rpipart}"
+
+    # Keep the FDT out of the CMA allocation range on relevant machines.
+    if test @@RPI_SET_FDT_HIGH@@ = 1; then setenv fdt_high ${fdt_addr}; fi
+    @@KERNEL_BOOTCMD@@ ${kernel_addr_r} - ${fdt_addr}
+fi
