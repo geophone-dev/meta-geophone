@@ -12,12 +12,18 @@ SRC_URI = " \
 
 S = "${UNPACKDIR}"
 
-inherit allarch update-alternatives
+inherit update-alternatives
 
 do_install() {
     install -d ${D}${sysconfdir}/chrony/conf.d ${D}${sysconfdir}/default
     install -m 0644 ${UNPACKDIR}/geophone-gnss.conf ${D}${sysconfdir}/chrony/conf.d/
     install -m 0644 ${UNPACKDIR}/gpsd.pas-node ${D}${sysconfdir}/default/gpsd.pas-node
+
+    # gpsd itself only enables its socket, so it would start only when a client
+    # connects and chrony would never get NMEA for the PPS lock. Start it at boot.
+    install -d ${D}${sysconfdir}/systemd/system/multi-user.target.wants
+    ln -sf ${systemd_system_unitdir}/gpsd.service \
+        ${D}${sysconfdir}/systemd/system/multi-user.target.wants/gpsd.service
 }
 
 # Takes /etc/default/gpsd over from gpsd's own defaults (priority 10).
