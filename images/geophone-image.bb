@@ -140,11 +140,15 @@ KERNEL_MODULES = " \
     geophone-kernel-modules \
 "
 
-SW_UPDATE = " \
-    swupdate \
-    swupdate-tools \
+# RAUC A/B update (docs/ota.md). The kernel lives in /boot of each slot,
+# so it is updated together with the rootfs.
+OTA = " \
+    rauc \
+    rauc-mark-good \
+    geophone-ota \
     libubootenv-bin \
     u-boot-env \
+    kernel-image \
 "
 
 IMAGE_INSTALL += " \
@@ -157,7 +161,7 @@ IMAGE_INSTALL += " \
     ${RPI_STUFF} \
     ${WIFI} \
     ${KERNEL_MODULES} \
-    ${SW_UPDATE} \
+    ${OTA} \
 "
 
 TOOLCHAIN_TARGET_TASK += " \

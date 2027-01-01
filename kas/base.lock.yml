@@ -10,7 +10,7 @@ overrides:
       commit: e941c69844c28fc40c4f149251f7281207525abe
     meta-openembedded:
       commit: bb4179b4cd0fb7ad7774db3c3cf3e1faac2ce915
-    meta-swupdate:
-      commit: 9433ef39ab7e14d475a65c0847dc55ae7ee59256
+    meta-rauc:
+      commit: 38da0e5866a953e664001ba90b5edad68d68cd5d
     meta-raspberrypi:
       commit: e1c517aca7ad40524a055094720911147be93ebc

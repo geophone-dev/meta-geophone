@@ -15,9 +15,11 @@
 #ListenAddress 0.0.0.0
 #ListenAddress ::
 
-#HostKey /etc/ssh/ssh_host_rsa_key
-#HostKey /etc/ssh/ssh_host_ecdsa_key
-#HostKey /etc/ssh/ssh_host_ed25519_key
+# Host keys on the data partition: they survive RAUC updates (docs/ota.md).
+# sshd_check_keys (sshdgenkeys.service) creates them there on first boot.
+HostKey /data/ssh/ssh_host_ed25519_key
+HostKey /data/ssh/ssh_host_ecdsa_key
+HostKey /data/ssh/ssh_host_rsa_key
 
 # Ciphers and keying
 #RekeyLimit default none
@@ -38,7 +40,9 @@ PermitRootLogin yes
 
 # The default is to check both .ssh/authorized_keys and .ssh/authorized_keys2
 # but this is overridden so installations will only check .ssh/authorized_keys
-AuthorizedKeysFile	.ssh/authorized_keys
+# /etc/ssh/authorized_keys comes with the image (GEOPHONE_SSH_AUTHORIZED_KEYS),
+# /data/ssh/authorized_keys is kept across updates; ~/.ssh is in the slot.
+AuthorizedKeysFile	.ssh/authorized_keys /etc/ssh/authorized_keys /data/ssh/authorized_keys
 
 #AuthorizedPrincipalsFile none
 

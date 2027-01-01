@@ -1,0 +1,15 @@
+# Geophone SD card layout for RAUC A/B updates (see docs/ota.md).
+#
+#   p1  boot    vfat  firmware, config.txt, DTBs/overlays, U-Boot, boot.scr, uboot.env
+#   p2  rootfs  ext4  slot A (kernel in /boot of the rootfs)
+#   p3  rootfs  ext4  slot B
+#   p4  data    ext4  kept across updates: miniSEED, RAUC state, SSH host keys;
+#                     grows to the end of the card on first boot
+#
+# The partition numbers are fixed: RAUC system.conf, boot.cmd.in and the fstab
+# of base-files use them. No fstab update by wic (WIC_CREATE_EXTRA_ARGS), so the
+# rootfs in the wic image and in a RAUC bundle have the same /etc/fstab.
+part --source bootimg-partition --ondisk mmcblk0 --fstype=vfat --label boot --active --align 4096 --size 256
+part / --source rootfs --ondisk mmcblk0 --fstype=ext4 --label rootfs_A --align 4096 --fixed-size ${GEOPHONE_ROOTFS_SLOT_SIZE}
+part --source rootfs --ondisk mmcblk0 --fstype=ext4 --label rootfs_B --align 4096 --fixed-size ${GEOPHONE_ROOTFS_SLOT_SIZE}
+part --ondisk mmcblk0 --fstype=ext4 --label data --align 4096 --size 512M

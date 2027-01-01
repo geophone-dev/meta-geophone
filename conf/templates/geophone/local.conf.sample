@@ -15,7 +15,7 @@ DISTRO_FEATURES:remove = "x11 wayland vulkan opengl ptest 3g nfc pulseaudio"
 
 LICENSE_FLAGS_ACCEPTED = "commercial synaptics-killswitch"
 
-# Boot through U-Boot (boot.scr selects the A/B root partition for SWUpdate)
+# Boot through U-Boot: boot.scr picks the RAUC A/B slot (docs/ota.md)
 RPI_USE_U_BOOT = "1"
 PREFERRED_PROVIDER_u-boot-fw-utils = "libubootenv"
 
@@ -33,7 +33,19 @@ KERNEL_MODULE_AUTOLOAD:rpi += "i2c-dev"
 # PREEMPT_RT kernel (mainline since Linux 6.12). "0" builds the stock kernel.
 #GEOPHONE_KERNEL_RT = "0"
 
-IMAGE_FSTYPES = "tar.xz ext4 ext4.gz wic.bz2 wic.bmap"
+IMAGE_FSTYPES = "tar.xz ext4 wic.bz2 wic.bmap"
+
+# RAUC A/B update (docs/ota.md). Same as the "ota" block of kas/base.yml.
+DISTRO_FEATURES:append = " rauc"
+WKS_FILE = "geophone-ab-raspberrypi.wks.in"
+WIC_CREATE_EXTRA_ARGS = "--no-fstab-update"
+GEOPHONE_ROOTFS_SLOT_SIZE ?= "2048M"
+RPI_EXTRA_IMAGE_BOOT_FILES:remove = "${KERNEL_IMAGETYPE}"
+CMDLINE_ROOTFS = ""
+# CA + signing key from scripts/rauc-keys.sh
+GEOPHONE_RAUC_KEYDIR ?= "${TOPDIR}/rauc-keys"
+# Optional file with public keys for root login, built into the image
+#GEOPHONE_SSH_AUTHORIZED_KEYS = "/home/me/.ssh/id_ed25519.pub"
 
 # DL_DIR ?= "${TOPDIR}/../downloads"
 # SSTATE_DIR ?= "${TOPDIR}/../sstate-cache"

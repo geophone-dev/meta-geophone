@@ -1,7 +1,7 @@
 name: parse
 
-# Checks that every recipe of the layer parses and that the geophone-image
-# dependency graph resolves for each supported board. A full image build is
+# Checks that every recipe of the layer parses and that the geophone-image and
+# geophone-bundle dependency graphs resolve for each supported board. A full image build is
 # too large for a hosted runner.
 on:
   push:
@@ -25,4 +25,4 @@ jobs:
           # BitBake needs unprivileged user namespaces (blocked by AppArmor on 24.04)
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - name: Parse recipes and resolve geophone-image
-        run: kas shell kas/${{ matrix.machine }}.yml -c "bitbake -p && bitbake -g geophone-image"
+        run: kas shell kas/${{ matrix.machine }}.yml -c "bitbake -p && bitbake -g geophone-image geophone-bundle"

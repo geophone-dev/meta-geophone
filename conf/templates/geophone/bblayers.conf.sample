@@ -14,7 +14,7 @@ BBLAYERS ?= " \
     ##OEROOT##/../meta-openembedded/meta-perl \
     ##OEROOT##/../meta-openembedded/meta-python \
     ##OEROOT##/../meta-openembedded/meta-webserver \
-    ##OEROOT##/../meta-swupdate \
+    ##OEROOT##/../meta-rauc \
     ##OEROOT##/../meta-raspberrypi \
     ##OEROOT##/../meta-geophone \
 "
