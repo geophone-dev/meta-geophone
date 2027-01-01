@@ -3,6 +3,7 @@ From: Michael Tsukerman <miketsukerman@gmail.com>
 Date: Tue, 2 Mar 2021 08:17:48 +0100
 Subject: [PATCH] Add cmake build script
 
+Upstream-Status: Inappropriate [oe specific]
 ---
  .gitignore             |  4 +++
  CMakeLists.txt         | 68 ++++++++++++++++++++++++++++++++++++++++++

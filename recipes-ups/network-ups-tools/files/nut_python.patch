@@ -1,3 +1,7 @@
+Use python3 in autogen.sh: the build host has no plain 'python'.
+
+Upstream-Status: Inappropriate [oe specific]
+
 diff --git a/autogen.sh b/autogen.sh
 index 83367f32..9ef871d8 100755
 --- a/autogen.sh

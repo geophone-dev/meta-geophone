@@ -12,4 +12,4 @@ SRC_URI = "git://github.com/WiringPi/WiringPi.git;protocol=https;branch=master \
           "
 
 
-inherit cmake
+inherit cmake pkgconfig

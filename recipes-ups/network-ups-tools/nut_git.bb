@@ -25,6 +25,9 @@ inherit autotools systemd
 EXTRA_OECONF:append = "ax_cv__printf_string_null=yes \
                         ac_cv_func_strstr=yes \
                         --with-linux_i2c=yes \
+                        --with-udev-dir=${nonarch_base_libdir}/udev \
+                        --with-hotplug-dir=no \
+                        --with-devd-dir=no \
                         --with-solaris-smf=no \
                         --with-solaris-pkg-svr4=no \ 
                         --with-solaris-pkg-ips=no \
@@ -41,7 +44,7 @@ do_configure:prepend() {
 
 do_install:append() {
     rm -v ${D}${sysconfdir}/*.sample
-    rm -vr ${D}/usr/local
+    rm -rf ${D}/usr/local
 
     install -m 0644 ${UNPACKDIR}/ups.conf ${D}${sysconfdir}/ups.conf
     install -m 0644 ${UNPACKDIR}/upsd.conf ${D}${sysconfdir}/upsd.conf
@@ -51,6 +54,7 @@ do_install:append() {
     install -d ${D}/var/state/ups/
 }
 
+# nut-driver@.service is a template: nut-driver-enumerator creates its instances.
 SYSTEMD_SERVICE:${PN} = " \
         nut-server.service \
         nut-monitor.service \
@@ -58,10 +62,10 @@ SYSTEMD_SERVICE:${PN} = " \
         nut-driver-enumerator.service \
         nut.target \
         nut-driver-enumerator.path \
-        nut-driver@.service \
         "
 
 FILES:${PN} += " \
+            ${systemd_system_unitdir}/nut-driver@.service \
             ${datadir} \
             /var/state/ups \
             "

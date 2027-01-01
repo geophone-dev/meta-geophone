@@ -18,14 +18,13 @@ do_install:prepend() {
 }
 
 do_install:append() {
-    rm -rv ${D}${bindir}/pijuice_gui64
+    # Prebuilt GUI launchers (32- and 64-bit ARM): the image is headless.
+    rm -v ${D}${bindir}/pijuice_gui32 ${D}${bindir}/pijuice_gui64
 
     rm -rv ${D}${datadir}
 }
 
 FILES:${PN} += " \
-            ${bindir}/pijuice_gui32 \
-            ${bindir}/pijuice_gui64 \
             ${bindir}/pijuice_gui.py \
             ${bindir}/pijuice_tray.py \
             "

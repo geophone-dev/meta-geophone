@@ -3,6 +3,7 @@ From: Michael Tsukerman <miketsukerman@gmail.com>
 Date: Tue, 23 Feb 2021 09:52:24 +0100
 Subject: [PATCH] Add cmake script to build the wiring-pi library
 
+Upstream-Status: Inappropriate [oe specific]
 ---
  .gitignore              |   1 +
  CMakeLists.txt          | 206 ++++++++++++++++++++++++++++++++++++++++

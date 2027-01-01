@@ -3,6 +3,7 @@ From: Michael Tsukerman <miketsukerman@gmail.com>
 Date: Fri, 18 Jun 2021 11:46:16 +0200
 Subject: [PATCH] Add cmake script to build firmware update utility
 
+Upstream-Status: Inappropriate [oe specific]
 ---
  CMakeLists.txt | 9 +++++++++
  1 file changed, 9 insertions(+)
