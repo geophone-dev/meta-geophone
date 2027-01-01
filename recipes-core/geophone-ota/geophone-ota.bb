@@ -16,7 +16,7 @@ SRC_URI = " \
 
 S = "${UNPACKDIR}"
 
-inherit systemd allarch
+inherit systemd
 
 SYSTEMD_SERVICE:${PN} = "geophone-grow-data.service geophone-health.service"
 
@@ -43,4 +43,4 @@ FILES:${PN} += " \
     ${nonarch_libdir}/systemd/system.conf.d \
 "
 
-RDEPENDS:${PN} = "rauc rauc-mark-good parted iproute2 e2fsprogs-resize2fs"
+RDEPENDS:${PN} = "rauc rauc-mark-good parted iproute2 util-linux-mountpoint e2fsprogs-resize2fs"

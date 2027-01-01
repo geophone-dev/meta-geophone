@@ -33,11 +33,17 @@ device. Keep such state in `/data`.
   off the chosen slot, and boots its kernel with `root=/dev/mmcblk0pN rauc.slot=X`.
 * After `rauc install`, RAUC puts the new slot first with 3 tries.
 * `geophone-health.service` runs before `boot-complete.target`. It waits up to
-  3 minutes for sshd, a global IP address and (if enabled) `geod.service`.
-  On success `rauc-mark-good.service` marks the slot good and its tries are
-  reset. On failure in a **new** slot the Pi reboots; after three failed boots
-  U-Boot takes the old slot. A slot that was healthy before is never failed
-  (a missing network cable must not cause a fallback).
+  3 minutes for `/boot` and `/data` mounted, sshd active and a global IP
+  address, and for `geod.service` if such a unit is installed and enabled
+  (the image does not ship one yet). On success `rauc-mark-good.service`
+  marks the slot good, its tries are reset, and the slot is recorded in
+  `/data/rauc/last-good-slot`.
+* The check can only fail right after an update, when that file names the
+  other slot: then the Pi reboots, and after three failed boots U-Boot takes
+  the old slot. A slot that passed before and a freshly flashed card are
+  never failed, so a missing network cable does not cause a reboot loop.
+* `/boot` and `/data` are mounted with `nofail`, so a failed mount does not
+  stop in emergency mode but fails the health check.
 * The hardware watchdog (systemd `RuntimeWatchdogSec=30s`) and `panic=10`
   reset a hung or panicking kernel, which also uses up a try.
 
@@ -81,7 +87,8 @@ Install it over SSH from the build machine:
     scripts/ota-deploy.sh root@<pi-address>
 
 The script copies the bundle to `/data/rauc/`, runs `rauc install`, reboots and
-waits until `rauc-mark-good` has run. It exits 0 if the Pi runs the new slot,
+waits (up to `BOOT_TIMEOUT`, default 20 min) for a new boot in which
+`rauc-mark-good` has run. It exits 0 if the Pi runs the new slot,
 and 2 if it fell back to the old one (then see
 `journalctl -b -1 -u geophone-health` on the Pi).
 

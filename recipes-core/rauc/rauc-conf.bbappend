@@ -7,6 +7,9 @@ FILESEXTRAPATHS:prepend := "${GEOPHONE_RAUC_KEYDIR}:"
 
 RAUC_KEYRING_FILE = "ca.cert.pem"
 
+# system.conf carries ${MACHINE} (compatible).
+PACKAGE_ARCH = "${MACHINE_ARCH}"
+
 python geophone_check_keyring() {
     import os
     keydir = d.getVar('GEOPHONE_RAUC_KEYDIR')

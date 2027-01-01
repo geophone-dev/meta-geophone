@@ -15,11 +15,8 @@
 #ListenAddress 0.0.0.0
 #ListenAddress ::
 
-# Host keys on the data partition: they survive RAUC updates (docs/ota.md).
-# sshd_check_keys (sshdgenkeys.service) creates them there on first boot.
-HostKey /data/ssh/ssh_host_ed25519_key
-HostKey /data/ssh/ssh_host_ecdsa_key
-HostKey /data/ssh/ssh_host_rsa_key
+# HostKey lines are written by the openssh recipe (OPENSSH_HOST_KEY_DIR,
+# hostkey-* PACKAGECONFIG): /data/ssh, see openssh_%.bbappend.
 
 # Ciphers and keying
 #RekeyLimit default none

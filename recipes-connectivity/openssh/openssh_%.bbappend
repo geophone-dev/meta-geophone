@@ -1,5 +1,12 @@
 FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
 
+# Host keys on the data partition, so they survive RAUC updates and do not
+# change when the other slot boots (docs/ota.md). The recipe's
+# sshd_hostkey_setup writes the HostKey lines into sshd_config;
+# sshdgenkeys.service creates the keys there on first boot.
+OPENSSH_HOST_KEY_DIR = "/data/ssh"
+PACKAGECONFIG:append = " hostkey-ed25519"
+
 # Optional: a file with public keys that may log in as root, built into the
 # image as /etc/ssh/authorized_keys (kas/base.yml, docs/ota.md). Empty: none.
 GEOPHONE_SSH_AUTHORIZED_KEYS ??= ""

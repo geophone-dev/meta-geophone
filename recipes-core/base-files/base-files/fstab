@@ -9,7 +9,9 @@ tmpfs                /var/volatile        tmpfs      defaults              0  0
 
 # Boot partition: uboot.env for fw_printenv/fw_setenv (RAUC), config.txt.
 # It hides the kernel in /boot of the rootfs, which only U-Boot reads.
-/dev/mmcblk0p1       /boot                vfat       defaults              0  0
+# nofail: a failed mount must not stop the boot in emergency mode, where the
+# health check never runs and RAUC would never fall back (docs/ota.md).
+/dev/mmcblk0p1       /boot                vfat       defaults,nofail,x-systemd.device-timeout=30s  0  0
 # Data partition: survives updates. growfs fills the partition that
 # geophone-grow-data.service has grown to the end of the card.
-/dev/mmcblk0p4       /data                ext4       defaults,x-systemd.growfs  0  2
+/dev/mmcblk0p4       /data                ext4       defaults,nofail,x-systemd.device-timeout=30s,x-systemd.growfs  0  2
