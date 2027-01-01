@@ -1,0 +1,47 @@
+# Local configuration for the Geophone Raspberry Pi image.
+# Yocto Project 6.0 "Wrynose" (LTS). The same settings are in kas/base.yml.
+
+# Choose the board you are building for
+#MACHINE ?= "raspberrypi3"
+#MACHINE ?= "raspberrypi0-2w-64"
+#MACHINE ?= "raspberrypi5"
+MACHINE ?= "raspberrypi4-64"
+
+DISTRO ?= "poky"
+INIT_MANAGER = "systemd"
+
+# Headless console image: no graphics stacks
+DISTRO_FEATURES:remove = "x11 wayland vulkan opengl ptest 3g nfc pulseaudio"
+
+LICENSE_FLAGS_ACCEPTED = "commercial synaptics-killswitch"
+
+# Boot through U-Boot (boot.scr selects the A/B root partition for SWUpdate)
+RPI_USE_U_BOOT = "1"
+PREFERRED_PROVIDER_u-boot-fw-utils = "libubootenv"
+
+ENABLE_UART = "1"
+ENABLE_SPI_BUS = "1"
+ENABLE_I2C = "1"
+DISABLE_VC4GRAPHICS = "1"
+DISABLE_OVERSCAN = "1"
+KERNEL_MODULE_AUTOLOAD:rpi += "i2c-dev"
+
+# Raspberry Pi 3 only: serial console on the PL011 UART, Bluetooth disabled
+#ENABLE_RPI3_SERIAL_CONSOLE = "1"
+#SERIAL_CONSOLES = "115200;ttyAMA0"
+
+# PREEMPT_RT kernel (mainline since Linux 6.12). "0" builds the stock kernel.
+#GEOPHONE_KERNEL_RT = "0"
+
+IMAGE_FSTYPES = "tar.xz ext4 ext4.gz wic.bz2 wic.bmap"
+
+# DL_DIR ?= "${TOPDIR}/../downloads"
+# SSTATE_DIR ?= "${TOPDIR}/../sstate-cache"
+
+PACKAGE_CLASSES = "package_rpm"
+SDKMACHINE = "x86_64"
+USER_CLASSES = "buildstats"
+PATCHRESOLVE = "noop"
+INHERIT += "rm_work"
+
+CONF_VERSION = "2"

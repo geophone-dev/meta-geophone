@@ -10,6 +10,6 @@ SRC_URI = "https://github.com/iris-edu/libmseed/archive/refs/tags/v${PV}.tar.gz 
 SRC_URI[md5sum] = "4d8b7160a73ce9a86d6ffc04ce149502"
 SRC_URI[sha256sum] = "f049ef4904577adb2903bc7e35283d98b6c9db5228df042612680f5a7a333f40"
 
-S = "${WORKDIR}/libmseed-${PV}"
+S = "${UNPACKDIR}/libmseed-${PV}"
 
 inherit cmake

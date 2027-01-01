@@ -1,0 +1,11 @@
+header:
+  version: 18
+  includes:
+    - kas/base.yml
+
+machine: raspberrypi3
+
+local_conf_header:
+  machine: |
+    ENABLE_RPI3_SERIAL_CONSOLE = "1"
+    SERIAL_CONSOLES = "115200;ttyAMA0"

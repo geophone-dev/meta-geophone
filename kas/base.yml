@@ -1,0 +1,82 @@
+# kas configuration for the Geophone Raspberry Pi image.
+# Yocto Project 6.0 "Wrynose" (LTS, supported until April 2030).
+#
+# Build:  kas build kas/raspberrypi4-64.yml
+# The exact layer revisions are pinned in base.lock.yml (update with `kas lock`).
+header:
+  version: 18
+
+distro: poky
+target: geophone-image
+
+defaults:
+  repos:
+    branch: wrynose
+
+repos:
+  # This layer (the repository kas is started from).
+  meta-geophone:
+
+  # Since 6.0 there is no combined "poky" repository any more:
+  # bitbake, OE-Core and meta-yocto are separate repositories.
+  bitbake:
+    url: https://github.com/openembedded/bitbake.git
+    path: layers/bitbake
+    branch: "2.18"
+    layers:
+      .: disabled
+
+  openembedded-core:
+    url: https://github.com/openembedded/openembedded-core.git
+    path: layers/openembedded-core
+    layers:
+      meta:
+
+  meta-yocto:
+    url: https://github.com/yoctoproject/meta-yocto.git
+    path: layers/meta-yocto
+    layers:
+      meta-poky:
+
+  meta-openembedded:
+    url: https://github.com/openembedded/meta-openembedded.git
+    path: layers/meta-openembedded
+    layers:
+      meta-oe:
+      meta-multimedia:
+      meta-networking:
+      meta-perl:
+      meta-python:
+      meta-webserver:
+
+  meta-swupdate:
+    url: https://github.com/sbabic/meta-swupdate.git
+    path: layers/meta-swupdate
+
+  meta-raspberrypi:
+    # GitHub mirror of git.yoctoproject.org/meta-raspberrypi
+    url: https://github.com/agherzan/meta-raspberrypi.git
+    path: layers/meta-raspberrypi
+
+local_conf_header:
+  geophone: |
+    INIT_MANAGER = "systemd"
+    # Headless console image: no graphics stacks
+    DISTRO_FEATURES:remove = "x11 wayland vulkan opengl ptest 3g nfc pulseaudio"
+    LICENSE_FLAGS_ACCEPTED = "commercial synaptics-killswitch"
+    PACKAGE_CLASSES = "package_rpm"
+    SDKMACHINE = "x86_64"
+    USER_CLASSES = "buildstats"
+    PATCHRESOLVE = "noop"
+    INHERIT += "rm_work"
+  rpi: |
+    # Boot through U-Boot (boot.scr selects the A/B root partition for SWUpdate)
+    RPI_USE_U_BOOT = "1"
+    PREFERRED_PROVIDER_u-boot-fw-utils = "libubootenv"
+    ENABLE_UART = "1"
+    ENABLE_SPI_BUS = "1"
+    ENABLE_I2C = "1"
+    DISABLE_VC4GRAPHICS = "1"
+    DISABLE_OVERSCAN = "1"
+    KERNEL_MODULE_AUTOLOAD:rpi += "i2c-dev"
+    IMAGE_FSTYPES = "tar.xz ext4 ext4.gz wic.bz2 wic.bmap"

@@ -1,0 +1,20 @@
+# Layer layout used by geophone-manifests (repo) and kas/base.yml:
+#   layers/bitbake, layers/openembedded-core, layers/meta-yocto, ...
+POKY_BBLAYERS_CONF_VERSION = "2"
+
+BBPATH = "${TOPDIR}"
+BBFILES ?= ""
+
+BBLAYERS ?= " \
+    ##OEROOT##/meta \
+    ##OEROOT##/../meta-yocto/meta-poky \
+    ##OEROOT##/../meta-openembedded/meta-oe \
+    ##OEROOT##/../meta-openembedded/meta-multimedia \
+    ##OEROOT##/../meta-openembedded/meta-networking \
+    ##OEROOT##/../meta-openembedded/meta-perl \
+    ##OEROOT##/../meta-openembedded/meta-python \
+    ##OEROOT##/../meta-openembedded/meta-webserver \
+    ##OEROOT##/../meta-swupdate \
+    ##OEROOT##/../meta-raspberrypi \
+    ##OEROOT##/../meta-geophone \
+"

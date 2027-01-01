@@ -1,0 +1,26 @@
+name: parse
+
+# Checks that every recipe of the layer parses and that the geophone-image
+# dependency graph resolves for each supported board. A full image build is
+# too large for a hosted runner.
+on:
+  push:
+    branches: [wrynose]
+  pull_request:
+
+jobs:
+  parse:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [raspberrypi3, raspberrypi4-64, raspberrypi5]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install host tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y chrpath diffstat lz4 zstd gawk cpio texinfo file
+          pipx install kas
+      - name: Parse recipes and resolve geophone-image
+        run: kas shell kas/${{ matrix.machine }}.yml -c "bitbake -p && bitbake -g geophone-image"

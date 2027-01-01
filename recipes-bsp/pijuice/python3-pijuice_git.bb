@@ -5,7 +5,7 @@ DEPENDS = " \
         python3-urwid \
         "
 
-S = "${WORKDIR}/git/Software/Source"
+S = "${UNPACKDIR}/${BB_GIT_DEFAULT_DESTSUFFIX}/Software/Source"
 
 SRC_URI:append = " \            
     file://0002-Fix-setuptools-issue.patch \

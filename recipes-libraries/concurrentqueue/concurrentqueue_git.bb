@@ -1,6 +1,6 @@
 DESCRIPTION = "An industrial-strength lock-free queue for C++."
 SECTION = "devel"
-LICENSE = "BSD"
+LICENSE = "BSD-2-Clause | BSL-1.0"
 LIC_FILES_CHKSUM ?= "file://${COMMON_LICENSE_DIR}/BSD-2-Clause;md5=cb641bc04cda31daea161b1bc15da69f"
 
 DEPENDS += "boost"
@@ -10,7 +10,6 @@ SRC_URI = "git://github.com/cameron314/concurrentqueue.git;protocol=https;branch
            file://0001-Modernize-cmake.patch \
         "
 
-S = "${WORKDIR}/git"
 
 BBCLASSEXTEND = "native"
 

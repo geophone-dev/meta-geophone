@@ -42,7 +42,6 @@ EXTRA_TOOLS = " \
     ntp ntp-tickadj \
     parted \
     procps \
-    rndaddtoentcnt \
     sysfsutils \
     tcpdump \
     util-linux \
