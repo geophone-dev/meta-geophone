@@ -1,0 +1,53 @@
+#!/bin/sh
+# Health check for RAUC A/B updates (docs/ota.md).
+#
+# Passes when, within HEALTH_TIMEOUT seconds:
+#   - sshd accepts connections (the update path itself), and
+#   - the node has a non-loopback IPv4 or global IPv6 address, and
+#   - geod.service, if it is enabled, is active.
+#
+# A slot that already passed once (recorded in /data/rauc/last-good-slot) is
+# never failed: a missing network cable must not push a working image into
+# a reboot loop or a fallback. Only the first boot of a newly installed slot
+# fails, and then systemd reboots (FailureAction) and U-Boot counts down.
+
+HEALTH_TIMEOUT=${HEALTH_TIMEOUT:-180}
+STATE=/data/rauc/last-good-slot
+
+slot=$(sed -n 's/.*rauc\.slot=\([^ ]*\).*/\1/p' /proc/cmdline)
+[ -n "$slot" ] || { echo "no rauc.slot on the kernel command line, nothing to check"; exit 0; }
+
+check() {
+    # sshd: socket activation (sshd.socket) or the daemon itself
+    if ! systemctl -q is-active sshd.socket && ! systemctl -q is-active sshd.service; then
+        echo "sshd is not active"; return 1
+    fi
+    if ! ip -4 -o addr show scope global | grep -q . && \
+       ! ip -6 -o addr show scope global | grep -q .; then
+        echo "no global IP address"; return 1
+    fi
+    if systemctl -q is-enabled geod.service 2>/dev/null && \
+       ! systemctl -q is-active geod.service; then
+        echo "geod.service is enabled but not active"; return 1
+    fi
+    return 0
+}
+
+deadline=$(( $(date +%s) + HEALTH_TIMEOUT ))
+while :; do
+    reason=$(check) && break
+    if [ "$(date +%s)" -ge "$deadline" ]; then
+        last=$(cat "$STATE" 2>/dev/null)
+        if [ "$last" = "$slot" ]; then
+            echo "slot $slot unhealthy ($reason), but it passed before: not failing it"
+            exit 0
+        fi
+        echo "new slot $slot unhealthy: $reason"
+        exit 1
+    fi
+    sleep 5
+done
+
+mkdir -p "$(dirname "$STATE")"
+echo "$slot" > "$STATE.tmp" && mv "$STATE.tmp" "$STATE" && sync "$STATE" 2>/dev/null
+echo "slot $slot healthy"

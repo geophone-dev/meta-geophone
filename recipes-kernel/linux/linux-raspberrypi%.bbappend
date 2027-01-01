@@ -8,3 +8,6 @@ FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
 GEOPHONE_KERNEL_RT ??= "1"
 
 SRC_URI:append:aarch64 = "${@oe.utils.conditional('GEOPHONE_KERNEL_RT', '1', ' file://preempt-rt.cfg', '', d)}"
+
+# RAUC A/B updates (docs/ota.md): kernel options for verity bundles and the watchdog.
+SRC_URI:append = " file://rauc.cfg"

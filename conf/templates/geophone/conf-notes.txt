@@ -1,4 +1,4 @@
 Geophone targets:
 
     geophone-image          console image with geod and adc-read
-    geophone-update-image   SWUpdate package (raspberrypi3, raspberrypi0-wifi)
+    geophone-bundle         signed RAUC update bundle (docs/ota.md)

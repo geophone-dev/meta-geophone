@@ -1,7 +1,7 @@
 # meta-geophone
 
 Yocto layer for the Geophone Raspberry Pi station: `geod`, `adc-read`,
-SWUpdate A/B update, GNSS time, and a PREEMPT_RT kernel.
+RAUC A/B updates (OTA), GNSS time, and a PREEMPT_RT kernel.
 
 Branch `wrynose` targets **Yocto Project 6.0 "Wrynose"** (LTS, supported until
 April 2030). Older branches (`dunfell`, `kirkstone`, `main` for
@@ -46,7 +46,7 @@ checks out the same revisions into `layers/`:
 
 * bitbake 2.18, openembedded-core, meta-yocto (meta-poky)
 * meta-openembedded: meta-oe, meta-multimedia, meta-networking, meta-perl, meta-python, meta-webserver
-* meta-swupdate
+* meta-rauc
 * meta-raspberrypi
 
 Since Yocto 6.0 there is no combined `poky` repository: bitbake, OE-Core and
@@ -55,7 +55,15 @@ meta-yocto are separate repositories.
 ## Options
 
 * `GEOPHONE_KERNEL_RT = "0"` builds the stock kernel instead of PREEMPT_RT.
-* `geophone-update-image` (SWUpdate) has `sw-description` files only for
-  raspberrypi3 and raspberrypi0-wifi.
-* `files/wic/ts-raspberrypi.wks` is an A/B + data partition layout; use it with
-  `WKS_FILE = "ts-raspberrypi.wks"`.
+* `GEOPHONE_ROOTFS_SLOT_SIZE` sets the size of each A/B rootfs slot (default 2048M).
+
+## OTA updates (RAUC)
+
+The image uses an A/B layout with a data partition and boots through U-Boot
+with boot counting. Create the signing keys once with `scripts/rauc-keys.sh`,
+build `geophone-bundle` and install it with `scripts/ota-deploy.sh`.
+Details, limits and the first flash: [docs/ota.md](docs/ota.md).
+
+    scripts/rauc-keys.sh
+    kas build kas/raspberrypi4-64.yml:kas/pas-node.yml --target geophone-bundle
+    scripts/ota-deploy.sh root@<pi-address>

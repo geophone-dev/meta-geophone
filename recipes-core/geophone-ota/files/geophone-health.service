@@ -1,0 +1,20 @@
+[Unit]
+Description=Geophone health check before RAUC marks the booted slot good
+# rauc-mark-good.service runs after boot-complete.target; a failing check
+# holds the target back, so a freshly installed slot is not marked good.
+Before=boot-complete.target
+After=network-online.target sshd.socket sshdgenkeys.service geod.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=@LIBEXECDIR@/geophone-health-check
+# Only a not yet confirmed slot makes the check fail (see the script): reboot,
+# U-Boot counts the try down and falls back to the old slot after three.
+FailureAction=reboot
+TimeoutStartSec=10min
+
+[Install]
+RequiredBy=boot-complete.target
+WantedBy=multi-user.target

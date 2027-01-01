@@ -13,6 +13,16 @@ defaults:
   repos:
     branch: wrynose
 
+# Build-machine paths, passed through to BitBake (docs/ota.md).
+# Only passed when set in the shell that runs kas.
+#   GEOPHONE_RAUC_KEYDIR          CA + signing key from scripts/rauc-keys.sh;
+#                                 unset: build/rauc-keys
+#   GEOPHONE_SSH_AUTHORIZED_KEYS  file with public keys for root login baked
+#                                 into the image; unset: none
+env:
+  GEOPHONE_RAUC_KEYDIR: null
+  GEOPHONE_SSH_AUTHORIZED_KEYS: null
+
 repos:
   # This layer (the repository kas is started from).
   meta-geophone:
@@ -49,9 +59,9 @@ repos:
       meta-python:
       meta-webserver:
 
-  meta-swupdate:
-    url: https://github.com/sbabic/meta-swupdate.git
-    path: layers/meta-swupdate
+  meta-rauc:
+    url: https://github.com/rauc/meta-rauc.git
+    path: layers/meta-rauc
 
   meta-raspberrypi:
     # GitHub mirror of git.yoctoproject.org/meta-raspberrypi
@@ -70,7 +80,7 @@ local_conf_header:
     PATCHRESOLVE = "noop"
     INHERIT += "rm_work"
   rpi: |
-    # Boot through U-Boot (boot.scr selects the A/B root partition for SWUpdate)
+    # Boot through U-Boot: boot.scr picks the RAUC A/B slot (docs/ota.md)
     RPI_USE_U_BOOT = "1"
     PREFERRED_PROVIDER_u-boot-fw-utils = "libubootenv"
     ENABLE_UART = "1"
@@ -79,4 +89,16 @@ local_conf_header:
     DISABLE_VC4GRAPHICS = "1"
     DISABLE_OVERSCAN = "1"
     KERNEL_MODULE_AUTOLOAD:rpi += "i2c-dev"
-    IMAGE_FSTYPES = "tar.xz ext4 ext4.gz wic.bz2 wic.bmap"
+    IMAGE_FSTYPES = "tar.xz ext4 wic.bz2 wic.bmap"
+  ota: |
+    # RAUC A/B update (docs/ota.md)
+    DISTRO_FEATURES:append = " rauc"
+    WKS_FILE = "geophone-ab-raspberrypi.wks.in"
+    WIC_CREATE_EXTRA_ARGS = "--no-fstab-update"
+    # Size of each rootfs slot (p2, p3); the data partition takes the rest.
+    GEOPHONE_ROOTFS_SLOT_SIZE ?= "2048M"
+    # The kernel is in /boot of each slot, not on the boot partition.
+    RPI_EXTRA_IMAGE_BOOT_FILES:remove = "${KERNEL_IMAGETYPE}"
+    # boot.scr adds root= for the chosen slot.
+    CMDLINE_ROOTFS = ""
+    GEOPHONE_RAUC_KEYDIR ?= "${TOPDIR}/rauc-keys"
