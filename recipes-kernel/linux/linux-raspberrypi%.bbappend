@@ -11,3 +11,6 @@ SRC_URI:append:aarch64 = "${@oe.utils.conditional('GEOPHONE_KERNEL_RT', '1', ' f
 
 # RAUC A/B updates (docs/ota.md): kernel options for verity bundles and the watchdog.
 SRC_URI:append = " file://rauc.cfg"
+
+# RTC: system clock from rtc0 at boot, written back while synchronised (docs/rtc.md).
+SRC_URI:append = " file://rtc.cfg"

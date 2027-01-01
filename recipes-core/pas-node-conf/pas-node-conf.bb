@@ -1,8 +1,9 @@
-SUMMARY = "PAS node configuration: GNSS time keeping and the ADS1263 kernel driver"
+SUMMARY = "PAS node configuration: GNSS time keeping, RTC and the ADS1263 kernel driver"
 DESCRIPTION = "gpsd reads NMEA from the GNSS receiver (USB or UART0), chrony takes the time \
 of day from gpsd and, with a PPS wire, the second edge from /dev/pps0; with the ADS1263 \
-kernel driver its modules are loaded at boot. Same setup as setup-pi.sh in geophone-node \
-(tools/pi-soak). Options and pins: kas/pas-node.yml."
+kernel driver its modules are loaded at boot. With an RTC on I2C1 its driver is loaded \
+early, the kernel sets the clock from it and chrony (rtcsync) keeps it right (docs/rtc.md). \
+Same setup as setup-pi.sh in geophone-node (tools/pi-soak). Options and pins: kas/pas-node.yml."
 LICENSE = "MIT"
 LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/MIT;md5=0835ade698e0bcf8506ecda2f7b4f302"
 
@@ -21,6 +22,23 @@ GEOPHONE_GNSS ??= "usb"
 GEOPHONE_PPS ??= "1"
 GEOPHONE_ADC_DRIVER ??= "iio"
 GEOPHONE_GNSS_BAUD ??= "9600"
+GEOPHONE_RTC ??= "ds3231"
+
+# i2c-rtc overlay parameter (GEOPHONE_RTC) -> kernel module that drives the chip.
+# Only chips whose driver bcm2711_defconfig builds as a module; add more here.
+GEOPHONE_RTC_MODULES = "ds1307:rtc-ds1307 ds1339:rtc-ds1307 ds1340:rtc-ds1307 \
+    ds3231:rtc-ds1307 mcp7940x:rtc-ds1307 mcp7941x:rtc-ds1307 \
+    pcf8523:rtc-pcf8523 pcf8563:rtc-pcf8563 pcf85063:rtc-pcf85063 pcf85063a:rtc-pcf85063 \
+    pcf2127:rtc-pcf2127 pcf2129:rtc-pcf2127 pcf2131:rtc-pcf2127 \
+    rv3028:rtc-rv3028 rv3032:rtc-rv3032 rv8803:rtc-rv8803 abx80x:rtc-abx80x"
+
+def geophone_rtc_module(d):
+    rtc = d.getVar('GEOPHONE_RTC')
+    if rtc == 'none':
+        return ''
+    return dict(e.split(':') for e in d.getVar('GEOPHONE_RTC_MODULES').split()).get(rtc, '')
+
+GEOPHONE_RTC_MODULE = "${@geophone_rtc_module(d)}"
 
 inherit update-alternatives
 
@@ -32,6 +50,9 @@ python () {
                     ("GEOPHONE_ADC_DRIVER", ("iio", "spidev"))):
         if d.getVar(var) not in ok:
             bb.fatal("%s = \"%s\": expected one of %s" % (var, d.getVar(var), ", ".join(ok)))
+    if d.getVar("GEOPHONE_RTC") != "none" and not d.getVar("GEOPHONE_RTC_MODULE"):
+        bb.fatal("GEOPHONE_RTC = \"%s\": expected \"none\" or one of %s" % (d.getVar("GEOPHONE_RTC"),
+                 ", ".join(e.split(":")[0] for e in d.getVar("GEOPHONE_RTC_MODULES").split())))
 }
 
 do_install() {
@@ -82,6 +103,21 @@ EOT
         install -d ${D}${sysconfdir}/modules-load.d
         install -m 0644 ${UNPACKDIR}/geophone-iio.conf ${D}${sysconfdir}/modules-load.d/
     fi
+
+    if [ -n "${GEOPHONE_RTC_MODULE}" ]; then
+        # Load the I2C controller and the RTC driver in systemd-modules-load, before
+        # sysinit.target, instead of waiting for udev coldplug: the chip registers as rtc0
+        # and the kernel sets the system clock from it (CONFIG_RTC_HCTOSYS) before chronyd
+        # and geod start. Without the module on the bus the probe fails with a log line and
+        # boot goes on as without an RTC. chrony's "rtcsync" (in the stock chrony.conf) lets
+        # the kernel write the synchronised time back to the RTC every 11 minutes.
+        install -d ${D}${sysconfdir}/modules-load.d
+        cat > ${D}${sysconfdir}/modules-load.d/geophone-rtc.conf <<EOT
+# RTC ${GEOPHONE_RTC} on I2C1 (pas-node-conf, docs/rtc.md)
+i2c-bcm2835
+${GEOPHONE_RTC_MODULE}
+EOT
+    fi
 }
 
 FILES:${PN} += "${nonarch_base_libdir}/udev/rules.d"
@@ -96,4 +132,5 @@ RDEPENDS:${PN} = "chrony chronyc gpsd gps-utils pps-tools \
     ${@bb.utils.contains('GEOPHONE_GNSS', 'usb', 'kernel-module-cdc-acm kernel-module-cp210x kernel-module-pl2303 kernel-module-ch341 kernel-module-ftdi-sio', '', d)} \
     ${@'kernel-module-pps-gpio' if d.getVar('GEOPHONE_PPS') == '1' else ''} \
     ${@bb.utils.contains('GEOPHONE_ADC_DRIVER', 'iio', 'geophone-kernel-modules kernel-module-iio-trig-hrtimer', '', d)} \
+    ${@'kernel-module-i2c-bcm2835 kernel-module-%s util-linux-hwclock' % d.getVar('GEOPHONE_RTC_MODULE') if d.getVar('GEOPHONE_RTC_MODULE') else ''} \
 "

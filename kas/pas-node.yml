@@ -22,9 +22,17 @@
 #                        "0"      no PPS wire: chrony on NMEA alone (about 10 ms after
 #                                 calibrating the offset); GPIO8 left unconfigured, so a
 #                                 floating pin gives no false pulses
+#   GEOPHONE_RTC         "ds3231" battery-backed RTC on I2C1 (GPIO2/3, pins 3/5, 3.3 V): the
+#                                 kernel sets the clock from it at boot, chrony keeps it
+#                                 right (docs/rtc.md). Other chips: any i2c-rtc overlay
+#                                 name listed in pas-node-conf.bb, e.g. "ds1307",
+#                                 "pcf8523", "pcf85063a", "rv3028", "mcp7940x"
+#                        "none"   no RTC: the clock starts at the image date until chrony
+#                                 syncs
 # Everything here is on the boot partition or in the rootfs of the flashed image; a RAUC
 # bundle does not change the boot partition, so a change of the options above that touches
-# config.txt or the overlays needs the SD card reflashed (docs/ota.md).
+# config.txt or the overlays needs the SD card reflashed (docs/ota.md), or the line added
+# to /boot/config.txt by hand (docs/rtc.md).
 header:
   version: 18
 
@@ -33,11 +41,12 @@ local_conf_header:
     GEOPHONE_ADC_DRIVER ?= "iio"
     GEOPHONE_GNSS ?= "usb"
     GEOPHONE_PPS ?= "1"
+    GEOPHONE_RTC ?= "ds3231"
 
     # spi0-1cs below replaces dtparam=spi=on (which would claim GPIO8 as CE0).
     # forcevariable: base.yml's "rpi" block sets "1" and kas writes it after this one.
     ENABLE_SPI_BUS:forcevariable = "0"
-    RPI_EXTRA_CONFIG = "${@'\\n'.join(['', '# PAS node (kas/pas-node.yml)'] + (['dtoverlay=disable-bt'] if d.getVar('GEOPHONE_GNSS') == 'uart' else []) + (['dtoverlay=pps-gpio,gpiopin=8'] if d.getVar('GEOPHONE_PPS') == '1' else []) + ['dtoverlay=spi0-1cs,cs0_pin=22'] + (['dtoverlay=ads1263-waveshare'] if d.getVar('GEOPHONE_ADC_DRIVER') == 'iio' else []) + [''])}"
+    RPI_EXTRA_CONFIG = "${@'\\n'.join(['', '# PAS node (kas/pas-node.yml)'] + (['dtoverlay=disable-bt'] if d.getVar('GEOPHONE_GNSS') == 'uart' else []) + (['dtoverlay=pps-gpio,gpiopin=8'] if d.getVar('GEOPHONE_PPS') == '1' else []) + ['dtoverlay=spi0-1cs,cs0_pin=22'] + (['dtoverlay=ads1263-waveshare'] if d.getVar('GEOPHONE_ADC_DRIVER') == 'iio' else []) + (['dtoverlay=i2c-rtc,' + d.getVar('GEOPHONE_RTC')] if d.getVar('GEOPHONE_RTC') != 'none' else []) + [''])}"
 
     # meta-raspberrypi does not ship spi0-1cs by default: without it the firmware skips
     # the line above and SPI0 stays off.
