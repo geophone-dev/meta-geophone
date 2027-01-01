@@ -116,7 +116,7 @@ RPI_STUFF = " \
 
 GEO_STUFF = " \
     adc-read \
-    geod \
+    geophone-node \
     miniseed \
 "
 
