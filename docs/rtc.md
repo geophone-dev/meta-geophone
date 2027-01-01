@@ -20,8 +20,13 @@ Raspberry Pi" boards.
 | GND        | pin 6 or 9 |
 
 I2C1 is free on the bench: the ADS1263 HAT uses SPI0 and GPIO17/18/22, the
-GNSS receiver is on USB, PPS on GPIO8. The chip shows up at address 0x68
-(`i2cdetect -y 1` shows `UU` there once the driver has it).
+GNSS receiver is on USB, PPS on GPIO8. A DS3231 shows up at address 0x68
+(`i2cdetect -y 1` shows `UU` there once the driver has it); other chips use
+other addresses.
+
+A PiJuice HAT (its tools are in the image) has its own RTC at 0x68. With a
+PiJuice do not add a second module; set `GEOPHONE_RTC = "ds1339"` to use its
+clock.
 
 Some DS3231 boards charge the coin cell through a diode and resistor. With a
 non-rechargeable CR2032 remove that diode or resistor (see the board's notes).
@@ -88,9 +93,10 @@ RAUC bundle. The overlay line is in `config.txt` on the boot partition, which a
 bundle does not change (docs/ota.md). So, once per card, on the Pi (the boot
 partition is mounted on `/boot`):
 
-    ls /boot/overlays/i2c-rtc.dtbo                    # ships with the image
-    echo 'dtoverlay=i2c-rtc,ds3231' >> /boot/config.txt
-    sync
+    rtc=ds3231        # the GEOPHONE_RTC value of the image
+    mountpoint -q /boot && ls /boot/overlays/i2c-rtc.dtbo && \
+      { grep -q '^dtoverlay=i2c-rtc' /boot/config.txt || \
+        echo "dtoverlay=i2c-rtc,$rtc" >> /boot/config.txt; } && sync
 
 then install the bundle built with this change and reboot
 (`scripts/ota-deploy.sh root@<pi>`). A card flashed from a new image has the

@@ -23,7 +23,8 @@ Use an SD card of 8 GB or more.
 **Not updated by a bundle:** everything on the boot partition, so changes to
 `config.txt`/`RPI_EXTRA_CONFIG`, device tree overlays, the GPU firmware, U-Boot
 and `boot.scr` still need the SD card to be reflashed (or the files copied by
-hand; docs/rtc.md shows this for the RTC overlay line). Also lost on update: anything changed in `/etc` or `/home` on the
+hand; docs/rtc.md shows this for the RTC
+overlay line). Also lost on update: anything changed in `/etc` or `/home` on the
 device. Keep such state in `/data`.
 
 ## Boot and rollback
