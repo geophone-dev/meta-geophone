@@ -3,26 +3,55 @@
 #   kas build kas/raspberrypi4-64.yml:kas/pas-node.yml
 #
 # Same pins as geophone-adc-hat and as the Waveshare ADS1263 HAT used as a stand-in
-# (geophone-node docs/ads1263-hat.md, tools/pi-soak/setup-pi.sh ads1263):
-#   - SPI0 with one chip select on GPIO22 (spidev0.0); DRDY GPIO17, RESET GPIO18.
-#     No PWM on GPIO18: it is the HAT's RESET.
-#   - GNSS module on UART0 (GPIO14/15, /dev/serial0), Bluetooth off; PPS on GPIO8.
-#     So there is no serial console: log in over SSH or HDMI.
-#   - CPU 3 isolated for the reading thread (geod --rt-prio 40 --cpu 3).
-#   - chrony + gpsd instead of ntpd (pas-node-conf).
+# (geophone-node docs/ads1263-hat.md, docs/ads1263-iio.md, tools/pi-soak/setup-pi.sh):
+#   - SPI0 with one chip select on GPIO22; DRDY GPIO17, RESET GPIO18 (no PWM on GPIO18).
+#   - CPU 3 isolated (isolcpus=3).
+#   - chrony + gpsd instead of ntpd and timesyncd (pas-node-conf).
+#
+# Options, default first. Change them with "=" in a local_conf_header block of your own kas
+# file added after this one, or in build/conf/local.conf:
+#   GEOPHONE_ADC_DRIVER  "iio"    kernel driver ti-ads1262 + overlay ads1263-waveshare,
+#                                 geod --adc iio (it takes SPI0 over from spidev)
+#                        "spidev" spidev0.0, geod --adc ads1263
+#   GEOPHONE_GNSS        "usb"    receiver on USB (/dev/ttyACM* or ttyUSB*, linked as
+#                                 /dev/gnss-usb); UART0 keeps the serial console
+#                        "uart"   module on UART0 (GPIO14/15, /dev/serial0), Bluetooth off,
+#                                 no serial console, U-Boot does not stop on input
+#   GEOPHONE_PPS         "1"      PPS wire on GPIO8 (pin 24, pps-gpio), chrony locks to it;
+#                                 USB carries the time of day, not the exact second edge
+#                        "0"      no PPS wire: chrony on NMEA alone (about 10 ms after
+#                                 calibrating the offset); GPIO8 left unconfigured, so a
+#                                 floating pin gives no false pulses
+# Everything here is on the boot partition or in the rootfs of the flashed image; a RAUC
+# bundle does not change the boot partition, so a change of the options above that touches
+# config.txt or the overlays needs the SD card reflashed (docs/ota.md).
 header:
   version: 18
 
 local_conf_header:
   pas-node: |
+    GEOPHONE_ADC_DRIVER ?= "iio"
+    GEOPHONE_GNSS ?= "usb"
+    GEOPHONE_PPS ?= "1"
+
     # spi0-1cs below replaces dtparam=spi=on (which would claim GPIO8 as CE0).
     # forcevariable: base.yml's "rpi" block sets "1" and kas writes it after this one.
     ENABLE_SPI_BUS:forcevariable = "0"
-    RPI_EXTRA_CONFIG = "\n# PAS node (kas/pas-node.yml)\ndtoverlay=disable-bt\ndtoverlay=pps-gpio,gpiopin=8\ndtoverlay=spi0-1cs,cs0_pin=22\n"
-    # UART0 belongs to the GNSS module: no kernel console or getty on it.
-    CMDLINE_SERIAL = ""
-    SERIAL_CONSOLES = ""
-    GEOPHONE_UBOOT_NO_AUTOBOOT_STOP = "1"
+    RPI_EXTRA_CONFIG = "${@'\\n'.join(['', '# PAS node (kas/pas-node.yml)'] + (['dtoverlay=disable-bt'] if d.getVar('GEOPHONE_GNSS') == 'uart' else []) + (['dtoverlay=pps-gpio,gpiopin=8'] if d.getVar('GEOPHONE_PPS') == '1' else []) + ['dtoverlay=spi0-1cs,cs0_pin=22'] + (['dtoverlay=ads1263-waveshare'] if d.getVar('GEOPHONE_ADC_DRIVER') == 'iio' else []) + [''])}"
+
+    # meta-raspberrypi does not ship spi0-1cs by default: without it the firmware skips
+    # the line above and SPI0 stays off.
+    RPI_KERNEL_DEVICETREE_OVERLAYS:append = " overlays/spi0-1cs.dtbo"
+    # The ads1263-waveshare overlay from geophone-kernel-modules onto the boot partition.
+    IMAGE_BOOT_FILES:append = "${@' geophone-overlays/ads1263-waveshare.dtbo;overlays/ads1263-waveshare.dtbo' if d.getVar('GEOPHONE_ADC_DRIVER') == 'iio' else ''}"
+    do_image_wic[depends] += "geophone-kernel-modules:do_deploy"
+
+    # With the GNSS module on UART0: no kernel console or getty there, and U-Boot must not
+    # stop autoboot on the NMEA it receives.
+    CMDLINE_SERIAL = "${@'' if d.getVar('GEOPHONE_GNSS') == 'uart' else 'console=serial0,115200'}"
+    SERIAL_CONSOLES = "${@'' if d.getVar('GEOPHONE_GNSS') == 'uart' else '115200;ttyS0'}"
+    GEOPHONE_UBOOT_NO_AUTOBOOT_STOP = "${@'1' if d.getVar('GEOPHONE_GNSS') == 'uart' else '0'}"
+
     ISOLATED_CPUS = "3"
     IMAGE_INSTALL:append:pn-geophone-image = " pas-node-conf"
     IMAGE_INSTALL:remove:pn-geophone-image = "ntp ntp-tickadj"
