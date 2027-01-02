@@ -1,6 +1,14 @@
+# Raspberry Pi 5. Serial console on the 3-pin debug connector (ttyAMA10), so UART0 on
+# GPIO14/15 stays free for a GNSS module. Notes for the PAS node: docs/boards.md.
+#   kas build kas/raspberrypi5.yml[:kas/pas-node.yml]
 header:
   version: 18
   includes:
     - kas/base.yml
 
 machine: raspberrypi5
+
+local_conf_header:
+  machine: |
+    # The Pi 5's own RTC (battery connector J5): kas/pas-node.yml uses it.
+    GEOPHONE_RTC ?= "rpi"

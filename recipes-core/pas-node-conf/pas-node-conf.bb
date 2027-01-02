@@ -1,8 +1,8 @@
 SUMMARY = "PAS node configuration: GNSS time keeping, RTC and the ADS1263 kernel driver"
 DESCRIPTION = "gpsd reads NMEA from the GNSS receiver (USB or UART0), chrony takes the time \
 of day from gpsd and, with a PPS wire, the second edge from /dev/pps0; with the ADS1263 \
-kernel driver its modules are loaded at boot. With an RTC on I2C1 its driver is loaded \
-early, the kernel sets the clock from it and chrony (rtcsync) keeps it right (docs/rtc.md). \
+kernel driver its modules are loaded at boot. With an RTC on I2C its driver is loaded \
+early (the Pi 5 / CM5 onboard RTC is built in), the kernel sets the clock from it and chrony (rtcsync) keeps it right (docs/rtc.md). \
 Same setup as setup-pi.sh in geophone-node (tools/pi-soak). Options and pins: kas/pas-node.yml."
 LICENSE = "MIT"
 LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/MIT;md5=0835ade698e0bcf8506ecda2f7b4f302"
@@ -23,9 +23,12 @@ GEOPHONE_PPS ??= "1"
 GEOPHONE_ADC_DRIVER ??= "iio"
 GEOPHONE_GNSS_BAUD ??= "9600"
 GEOPHONE_RTC ??= "ds3231"
+GEOPHONE_RTC_BUS ??= "i2c1"
 
 # i2c-rtc overlay parameter (GEOPHONE_RTC) -> kernel module that drives the chip.
-# Only chips whose driver bcm2711_defconfig builds as a module; add more here.
+# Only chips whose driver bcm2711_defconfig (Pi 3-64, Pi 4, CM4), bcm2712_defconfig
+# (Pi 5, CM5) and bcm2709_defconfig (32-bit Pi 3) build as a module; add more here.
+# "rpi" is the onboard RTC of the Pi 5 / CM5 (rtc-rpi, built into the kernel).
 GEOPHONE_RTC_MODULES = "ds1307:rtc-ds1307 ds1339:rtc-ds1307 ds1340:rtc-ds1307 \
     ds3231:rtc-ds1307 mcp7940x:rtc-ds1307 mcp7941x:rtc-ds1307 \
     pcf8523:rtc-pcf8523 pcf8563:rtc-pcf8563 pcf85063:rtc-pcf85063 pcf85063a:rtc-pcf85063 \
@@ -34,11 +37,20 @@ GEOPHONE_RTC_MODULES = "ds1307:rtc-ds1307 ds1339:rtc-ds1307 ds1340:rtc-ds1307 \
 
 def geophone_rtc_module(d):
     rtc = d.getVar('GEOPHONE_RTC')
-    if rtc == 'none':
+    if rtc in ('none', 'rpi'):
         return ''
     return dict(e.split(':') for e in d.getVar('GEOPHONE_RTC_MODULES').split()).get(rtc, '')
 
 GEOPHONE_RTC_MODULE = "${@geophone_rtc_module(d)}"
+
+# I2C controller drivers for the RTC bus. I2C1 on the 40-pin header is a BCM2835 I2C
+# block on the Pi 3/4/Zero 2 W/CM4 and a DesignWare block in RP1 on the Pi 5/CM5. The
+# CSI/DSI bus (i2c-10) is I2C0 behind a pin mux on the BCM2711 and a BRCMSTB block on the
+# BCM2712.
+GEOPHONE_RTC_I2C_MODULES = "${@{'i2c1': 'i2c-bcm2835', 'i2c_csi_dsi': 'i2c-bcm2835 i2c-mux-pinctrl'}.get(d.getVar('GEOPHONE_RTC_BUS'), '')}"
+GEOPHONE_RTC_I2C_MODULES:raspberrypi5 = "${@{'i2c1': 'i2c-designware-platform', 'i2c_csi_dsi': 'i2c-brcmstb'}.get(d.getVar('GEOPHONE_RTC_BUS'), '')}"
+GEOPHONE_HAS_RPI_RTC = "0"
+GEOPHONE_HAS_RPI_RTC:raspberrypi5 = "1"
 
 inherit update-alternatives
 
@@ -50,9 +62,15 @@ python () {
                     ("GEOPHONE_ADC_DRIVER", ("iio", "spidev"))):
         if d.getVar(var) not in ok:
             bb.fatal("%s = \"%s\": expected one of %s" % (var, d.getVar(var), ", ".join(ok)))
-    if d.getVar("GEOPHONE_RTC") != "none" and not d.getVar("GEOPHONE_RTC_MODULE"):
-        bb.fatal("GEOPHONE_RTC = \"%s\": expected \"none\" or one of %s" % (d.getVar("GEOPHONE_RTC"),
+    rtc = d.getVar("GEOPHONE_RTC")
+    if rtc == "rpi":
+        if d.getVar("GEOPHONE_HAS_RPI_RTC") != "1":
+            bb.fatal("GEOPHONE_RTC = \"rpi\": only a Pi 5 or CM5 has an onboard RTC (MACHINE %s)" % d.getVar("MACHINE"))
+    elif rtc != "none" and not d.getVar("GEOPHONE_RTC_MODULE"):
+        bb.fatal("GEOPHONE_RTC = \"%s\": expected \"none\", \"rpi\" or one of %s" % (rtc,
                  ", ".join(e.split(":")[0] for e in d.getVar("GEOPHONE_RTC_MODULES").split())))
+    if d.getVar("GEOPHONE_RTC_BUS") not in ("i2c1", "i2c_csi_dsi"):
+        bb.fatal("GEOPHONE_RTC_BUS = \"%s\": expected one of i2c1, i2c_csi_dsi" % d.getVar("GEOPHONE_RTC_BUS"))
 }
 
 do_install() {
@@ -112,11 +130,11 @@ EOT
         # boot goes on as without an RTC. chrony's "rtcsync" (in the stock chrony.conf) lets
         # the kernel write the synchronised time back to the RTC every 11 minutes.
         install -d ${D}${sysconfdir}/modules-load.d
-        cat > ${D}${sysconfdir}/modules-load.d/geophone-rtc.conf <<EOT
-# RTC ${GEOPHONE_RTC} on I2C1 (pas-node-conf, docs/rtc.md)
-i2c-bcm2835
-${GEOPHONE_RTC_MODULE}
-EOT
+        printf '# RTC %s on %s (pas-node-conf, docs/rtc.md)\n' "${GEOPHONE_RTC}" "${GEOPHONE_RTC_BUS}" \
+            > ${D}${sysconfdir}/modules-load.d/geophone-rtc.conf
+        for m in ${GEOPHONE_RTC_I2C_MODULES} ${GEOPHONE_RTC_MODULE}; do
+            echo $m >> ${D}${sysconfdir}/modules-load.d/geophone-rtc.conf
+        done
     fi
 }
 
@@ -132,5 +150,6 @@ RDEPENDS:${PN} = "chrony chronyc gpsd gps-utils pps-tools \
     ${@bb.utils.contains('GEOPHONE_GNSS', 'usb', 'kernel-module-cdc-acm kernel-module-cp210x kernel-module-pl2303 kernel-module-ch341 kernel-module-ftdi-sio', '', d)} \
     ${@'kernel-module-pps-gpio' if d.getVar('GEOPHONE_PPS') == '1' else ''} \
     ${@bb.utils.contains('GEOPHONE_ADC_DRIVER', 'iio', 'geophone-kernel-modules kernel-module-iio-trig-hrtimer', '', d)} \
-    ${@'kernel-module-i2c-bcm2835 kernel-module-%s util-linux-hwclock' % d.getVar('GEOPHONE_RTC_MODULE') if d.getVar('GEOPHONE_RTC_MODULE') else ''} \
+    ${@' '.join('kernel-module-' + m for m in (d.getVar('GEOPHONE_RTC_I2C_MODULES') + ' ' + d.getVar('GEOPHONE_RTC_MODULE')).split()) + ' util-linux-hwclock' if d.getVar('GEOPHONE_RTC_MODULE') else ''} \
+    ${@'util-linux-hwclock' if d.getVar('GEOPHONE_RTC') == 'rpi' else ''} \
 "

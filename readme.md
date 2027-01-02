@@ -9,11 +9,19 @@ mickledore/nanbield) are kept for reference and are no longer maintained.
 
 ## Supported boards
 
-| MACHINE           | kas file                 |
-|-------------------|--------------------------|
-| raspberrypi4-64   | `kas/raspberrypi4-64.yml` |
-| raspberrypi5      | `kas/raspberrypi5.yml`    |
-| raspberrypi3      | `kas/raspberrypi3.yml` (32-bit, serial console on ttyAMA0) |
+| Board                          | kas file                     | MACHINE                  |
+|--------------------------------|------------------------------|--------------------------|
+| Raspberry Pi 4 (bench)         | `kas/raspberrypi4-64.yml`    | raspberrypi4-64          |
+| Raspberry Pi 5                 | `kas/raspberrypi5.yml`       | raspberrypi5             |
+| Raspberry Pi 3 B/B+            | `kas/raspberrypi3-64.yml`    | raspberrypi3-64          |
+| Raspberry Pi 3 B/B+, 32-bit    | `kas/raspberrypi3.yml` (no PREEMPT_RT) | raspberrypi3   |
+| Raspberry Pi Zero 2 W          | `kas/raspberrypi0-2w-64.yml` | raspberrypi0-2w-64       |
+| Compute Module 4 (Waveshare CM4 Mini Base Board) | `kas/raspberrypi-cm4.yml` | raspberrypi4-64 |
+| Compute Module 5 (Waveshare CM5 Mini Base Board) | `kas/raspberrypi-cm5.yml` | raspberrypi-cm5-io-board |
+
+Add `:kas/pas-node.yml` for the PAS node hardware (ADS1263, GNSS, PPS, RTC).
+What differs between the boards (UART, RTC, USB, flashing a CM's eMMC):
+[docs/boards.md](docs/boards.md).
 
 ## Build with kas (recommended)
 

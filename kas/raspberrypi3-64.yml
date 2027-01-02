@@ -1,0 +1,17 @@
+# Raspberry Pi 3 Model B / B+, 64-bit (recommended over the 32-bit kas/raspberrypi3.yml:
+# PREEMPT_RT and the same kernel config as the Pi 4, bcm2711_defconfig).
+#   kas build kas/raspberrypi3-64.yml[:kas/pas-node.yml]
+# Notes for the PAS node: docs/boards.md.
+header:
+  version: 18
+  includes:
+    - kas/base.yml
+
+machine: raspberrypi3-64
+
+local_conf_header:
+  machine: |
+    # Bluetooth off, the PL011 UART on GPIO14/15 (ttyAMA0) instead of the mini UART,
+    # whose baud rate follows the core clock (recipes-bsp/bootfiles/rpi-config_git.bbappend).
+    ENABLE_RPI3_SERIAL_CONSOLE = "1"
+    SERIAL_CONSOLES = "115200;ttyAMA0"
