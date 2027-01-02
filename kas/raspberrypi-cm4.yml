@@ -19,6 +19,7 @@ local_conf_header:
     # base board (and a USB GNSS receiver) only work with dwc2 in host mode.
     ENABLE_DWC2_HOST = "1"
     # The base board's battery-backed RTC (PCF85063A at 0x51) sits on the CSI/DSI I2C
-    # bus (i2c-10): kas/pas-node.yml uses it instead of a DS3231 on I2C1.
+    # bus (i2c-10): kas/pas-node.yml uses it instead of a DS3231 on I2C1. Another chip
+    # (GEOPHONE_RTC = "ds3231") goes back to I2C1 on the 40-pin header.
     GEOPHONE_RTC ?= "pcf85063a"
-    GEOPHONE_RTC_BUS ?= "i2c_csi_dsi"
+    GEOPHONE_RTC_BUS ?= "${@'i2c_csi_dsi' if d.getVar('GEOPHONE_RTC') == 'pcf85063a' else 'i2c1'}"

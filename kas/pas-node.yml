@@ -40,8 +40,8 @@
 #                        "none"   no RTC: the clock starts at the image date until chrony
 #                                 syncs
 #   GEOPHONE_RTC_BUS     "i2c1"   the bus of an i2c-rtc chip: I2C1 on the 40-pin header
-#                        "i2c_csi_dsi"  the CSI/DSI I2C bus (i2c-10), where CM4 base boards
-#                                 put their RTC
+#                        "i2c_csi_dsi"  the CSI/DSI I2C bus (i2c-10 on a CM4), where CM4
+#                                 base boards put their RTC
 # Everything here is on the boot partition or in the rootfs of the flashed image; a RAUC
 # bundle does not change the boot partition, so a change of the options above that touches
 # config.txt or the overlays needs the SD card reflashed (docs/ota.md), or the line added
@@ -71,7 +71,9 @@ local_conf_header:
     # An external chip on a Pi 5/CM5 must be rtc0 (the kernel sets the clock from rtc0):
     # switch the onboard RTC off.
     GEOPHONE_CONFIG_RTC = "${@'' if d.getVar('GEOPHONE_RTC') in ('none', 'rpi') else ('dtparam=rtc=off ' if d.getVar('GEOPHONE_PI5') == '1' else '') + 'dtoverlay=i2c-rtc,' + d.getVar('GEOPHONE_RTC') + (',i2c_csi_dsi' if d.getVar('GEOPHONE_RTC_BUS') == 'i2c_csi_dsi' else '')}"
-    RPI_EXTRA_CONFIG = "${@'\\n'.join(['', '# PAS node (kas/pas-node.yml)'] + ' '.join(d.getVar(v) for v in ('GEOPHONE_CONFIG_GNSS', 'GEOPHONE_CONFIG_PPS', 'GEOPHONE_CONFIG_ADC', 'GEOPHONE_CONFIG_RTC')).split() + [''])}"
+    # Base dtparam lines first: after a dtoverlay line a dtparam belongs to that overlay.
+    GEOPHONE_CONFIG_LINES = "${GEOPHONE_CONFIG_GNSS} ${GEOPHONE_CONFIG_PPS} ${GEOPHONE_CONFIG_ADC} ${GEOPHONE_CONFIG_RTC}"
+    RPI_EXTRA_CONFIG = "${@'\\n'.join(['', '# PAS node (kas/pas-node.yml)'] + sorted(d.getVar('GEOPHONE_CONFIG_LINES').split(), key=lambda l: not l.startswith('dtparam=')) + [''])}"
 
     # meta-raspberrypi does not ship spi0-1cs by default: without it the firmware skips
     # the line above and SPI0 stays off.
@@ -85,10 +87,13 @@ local_conf_header:
     # stays on the debug connector, named directly: "serial0" is UART0 there too
     # ("gnss-uart-debugcon"). The CM5 machine has its console on UART0, like the others.
     OVERRIDES .= ":gnss-${GEOPHONE_GNSS}${@'' if d.getVar('GEOPHONE_GNSS') != 'uart' else ':gnss-uart-debugcon' if d.getVar('MACHINE') == 'raspberrypi5' else ':gnss-uart-console'}"
-    CMDLINE_SERIAL:gnss-uart-console = ""
+    # No console= at all would let the kernel take stdout-path (serial0, the GNSS UART after
+    # disable-bt) as console, and systemd would start a getty there: name tty1 instead.
+    CMDLINE_SERIAL:gnss-uart-console = "console=tty1"
     SERIAL_CONSOLES:gnss-uart-console = ""
     CMDLINE_SERIAL:gnss-uart-debugcon = "console=ttyAMA10,115200"
-    GEOPHONE_UBOOT_NO_AUTOBOOT_STOP = "${@'1' if d.getVar('GEOPHONE_GNSS') == 'uart' and d.getVar('MACHINE') != 'raspberrypi5' else '0'}"
+    # (U-Boot on a Pi 5 / CM5 already never stops: meta-raspberrypi sets BOOTDELAY=-2.)
+    GEOPHONE_UBOOT_NO_AUTOBOOT_STOP = "${@'1' if d.getVar('GEOPHONE_GNSS') == 'uart' and d.getVar('GEOPHONE_PI5') != '1' else '0'}"
 
     ISOLATED_CPUS = "3"
     IMAGE_INSTALL:append:pn-geophone-image = " pas-node-conf"

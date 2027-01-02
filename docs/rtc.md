@@ -43,8 +43,8 @@ non-rechargeable CR2032 remove that diode or resistor (see the board's notes).
 | `none`      | no RTC |
 
 `GEOPHONE_RTC_BUS` says where an `i2c-rtc` chip is: `i2c1` (default, pins 3/5)
-or `i2c_csi_dsi` (i2c-10). `kas/raspberrypi-cm4.yml` sets `pcf85063a` on
-`i2c_csi_dsi`, the RTC of the Waveshare CM4 Mini Base Board and of the official
+or `i2c_csi_dsi` (i2c-10 on a CM4). `kas/raspberrypi-cm4.yml` sets `pcf85063a` on
+`i2c_csi_dsi` (another chip there goes back to `i2c1` unless the bus is set too), the RTC of the Waveshare CM4 Mini Base Board and of the official
 CM4 IO Board. With an external chip on a Pi 5 / CM5 the image switches the
 onboard RTC off (`dtparam=rtc=off`), so that the chip is `rtc0`. Per board:
 [boards.md](boards.md).
@@ -63,8 +63,8 @@ An unknown value stops the build with the list of valid ones.
    overlay set of meta-raspberrypi), with `,i2c_csi_dsi` for that bus. It
    enables the bus and declares the chip. With `rpi` nothing is added.
 2. `systemd-modules-load` loads the I2C controller driver (`i2c-bcm2835` on
-   I2C1 of a Pi 3/4/CM4, `i2c-designware-platform` on a Pi 5/CM5, plus
-   `i2c-mux-pinctrl` or `i2c-brcmstb` for `i2c_csi_dsi`) and the chip's driver
+   I2C1 of a Pi 3/4/CM4, plus `i2c-mux-pinctrl` for `i2c_csi_dsi`;
+   `i2c-designware-platform` on a Pi 5/CM5) and the chip's driver
    (`/etc/modules-load.d/geophone-rtc.conf`) before `sysinit.target`. The Pi 5
    driver (`rtc-rpi`) is built into the kernel.
 3. When the driver registers `rtc0`, the kernel sets the system clock from it
