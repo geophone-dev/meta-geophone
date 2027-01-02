@@ -37,9 +37,17 @@ non-rechargeable CR2032 remove that diode or resistor (see the board's notes).
 
 | Value       | Meaning |
 |-------------|---------|
-| `ds3231`    | default |
+| `ds3231`    | default (Pi 3, Pi 4, Zero 2 W) |
 | other chip  | `ds1307`, `ds1339`, `ds1340`, `mcp7940x`, `mcp7941x`, `pcf8523`, `pcf8563`, `pcf85063`, `pcf85063a`, `pcf2127`, `pcf2129`, `pcf2131`, `rv3028`, `rv3032`, `rv8803`, `abx80x` (the `i2c-rtc` overlay parameter; the list with the kernel modules is in `pas-node-conf.bb`) |
+| `rpi`       | Pi 5 / CM5 only: their onboard RTC (default there; coin cell on the Pi 5's J5 connector or in the CM5 base board's holder) |
 | `none`      | no RTC |
+
+`GEOPHONE_RTC_BUS` says where an `i2c-rtc` chip is: `i2c1` (default, pins 3/5)
+or `i2c_csi_dsi` (i2c-10). `kas/raspberrypi-cm4.yml` sets `pcf85063a` on
+`i2c_csi_dsi`, the RTC of the Waveshare CM4 Mini Base Board and of the official
+CM4 IO Board. With an external chip on a Pi 5 / CM5 the image switches the
+onboard RTC off (`dtparam=rtc=off`), so that the chip is `rtc0`. Per board:
+[boards.md](boards.md).
 
 Change it like the other options, in a kas file of your own:
 
@@ -52,9 +60,13 @@ An unknown value stops the build with the list of valid ones.
 ## What the image does
 
 1. `config.txt` gets `dtoverlay=i2c-rtc,<chip>` (the overlay is in the stock
-   overlay set of meta-raspberrypi). It enables I2C1 and declares the chip.
-2. `systemd-modules-load` loads `i2c-bcm2835` and the chip's driver
-   (`/etc/modules-load.d/geophone-rtc.conf`) before `sysinit.target`.
+   overlay set of meta-raspberrypi), with `,i2c_csi_dsi` for that bus. It
+   enables the bus and declares the chip. With `rpi` nothing is added.
+2. `systemd-modules-load` loads the I2C controller driver (`i2c-bcm2835` on
+   I2C1 of a Pi 3/4/CM4, `i2c-designware-platform` on a Pi 5/CM5, plus
+   `i2c-mux-pinctrl` or `i2c-brcmstb` for `i2c_csi_dsi`) and the chip's driver
+   (`/etc/modules-load.d/geophone-rtc.conf`) before `sysinit.target`. The Pi 5
+   driver (`rtc-rpi`) is built into the kernel.
 3. When the driver registers `rtc0`, the kernel sets the system clock from it
    (`CONFIG_RTC_HCTOSYS`, `recipes-kernel/linux/files/rtc.cfg`). That is before
    chronyd, gpsd and geod start.

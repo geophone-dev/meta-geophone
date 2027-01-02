@@ -1,6 +1,10 @@
-# PAS node hardware on a Raspberry Pi 4, added on top of a board file:
+# PAS node hardware on a Raspberry Pi, added on top of a board file:
 #
 #   kas build kas/raspberrypi4-64.yml:kas/pas-node.yml
+#
+# Boards: raspberrypi4-64 (the bench), raspberrypi3-64, raspberrypi0-2w-64, raspberrypi5,
+# raspberrypi-cm4, raspberrypi-cm5 (and the 32-bit raspberrypi3). Differences between
+# them (UART, RTC, USB) are handled here and in pas-node-conf.bb; see docs/boards.md.
 #
 # Same pins as geophone-adc-hat and as the Waveshare ADS1263 HAT used as a stand-in
 # (geophone-node docs/ads1263-hat.md, docs/ads1263-iio.md, tools/pi-soak/setup-pi.sh):
@@ -15,8 +19,10 @@
 #                        "spidev" spidev0.0, geod --adc ads1263
 #   GEOPHONE_GNSS        "usb"    receiver on USB (/dev/ttyACM* or ttyUSB*, linked as
 #                                 /dev/gnss-usb); UART0 keeps the serial console
-#                        "uart"   module on UART0 (GPIO14/15, /dev/serial0), Bluetooth off,
-#                                 no serial console, U-Boot does not stop on input
+#                        "uart"   module on UART0 (GPIO14/15, /dev/serial0). Pi 3/4,
+#                                 Zero 2 W, CM4: Bluetooth off, no serial console, U-Boot
+#                                 does not stop on input. Pi 5: UART0 switched on, the
+#                                 console stays on the debug connector. CM5: no console.
 #   GEOPHONE_PPS         "1"      PPS wire on GPIO8 (pin 24, pps-gpio), chrony locks to it;
 #                                 USB carries the time of day, not the exact second edge
 #                        "0"      no PPS wire: chrony on NMEA alone (about 10 ms after
@@ -26,9 +32,16 @@
 #                                 kernel sets the clock from it at boot, chrony keeps it
 #                                 right (docs/rtc.md). Other chips: any i2c-rtc overlay
 #                                 name listed in pas-node-conf.bb, e.g. "ds1307",
-#                                 "pcf8523", "pcf85063a", "rv3028", "mcp7940x"
+#                                 "pcf8523", "pcf85063a", "rv3028", "mcp7940x". On a
+#                                 Pi 5 / CM5 the onboard RTC is switched off for it.
+#                                 Default of kas/raspberrypi-cm4.yml: "pcf85063a" (on the
+#                                 base board, with GEOPHONE_RTC_BUS = "i2c_csi_dsi").
+#                        "rpi"    Pi 5 / CM5 only, their own RTC (default there)
 #                        "none"   no RTC: the clock starts at the image date until chrony
 #                                 syncs
+#   GEOPHONE_RTC_BUS     "i2c1"   the bus of an i2c-rtc chip: I2C1 on the 40-pin header
+#                        "i2c_csi_dsi"  the CSI/DSI I2C bus (i2c-10), where CM4 base boards
+#                                 put their RTC
 # Everything here is on the boot partition or in the rootfs of the flashed image; a RAUC
 # bundle does not change the boot partition, so a change of the options above that touches
 # config.txt or the overlays needs the SD card reflashed (docs/ota.md), or the line added
@@ -42,11 +55,23 @@ local_conf_header:
     GEOPHONE_GNSS ?= "usb"
     GEOPHONE_PPS ?= "1"
     GEOPHONE_RTC ?= "ds3231"
+    GEOPHONE_RTC_BUS ?= "i2c1"
+
+    # Pi 5 and CM5 (BCM2712 + RP1): other UART, I2C controller and an onboard RTC.
+    GEOPHONE_PI5 = "${@'1' if 'raspberrypi5' in d.getVar('MACHINEOVERRIDES').split(':') else '0'}"
 
     # spi0-1cs below replaces dtparam=spi=on (which would claim GPIO8 as CE0).
     # forcevariable: base.yml's "rpi" block sets "1" and kas writes it after this one.
     ENABLE_SPI_BUS:forcevariable = "0"
-    RPI_EXTRA_CONFIG = "${@'\\n'.join(['', '# PAS node (kas/pas-node.yml)'] + (['dtoverlay=disable-bt'] if d.getVar('GEOPHONE_GNSS') == 'uart' else []) + (['dtoverlay=pps-gpio,gpiopin=8'] if d.getVar('GEOPHONE_PPS') == '1' else []) + ['dtoverlay=spi0-1cs,cs0_pin=22'] + (['dtoverlay=ads1263-waveshare'] if d.getVar('GEOPHONE_ADC_DRIVER') == 'iio' else []) + (['dtoverlay=i2c-rtc,' + d.getVar('GEOPHONE_RTC')] if d.getVar('GEOPHONE_RTC') != 'none' else []) + [''])}"
+    # config.txt lines, space separated. UART0 on GPIO14/15: on a Pi 3/4/Zero 2 W/CM4 it
+    # carries Bluetooth until disable-bt; on a Pi 5/CM5 it is off until uart0=on.
+    GEOPHONE_CONFIG_GNSS = "${@('dtparam=uart0=on' if d.getVar('GEOPHONE_PI5') == '1' else 'dtoverlay=disable-bt') if d.getVar('GEOPHONE_GNSS') == 'uart' else ''}"
+    GEOPHONE_CONFIG_PPS = "${@'dtoverlay=pps-gpio,gpiopin=8' if d.getVar('GEOPHONE_PPS') == '1' else ''}"
+    GEOPHONE_CONFIG_ADC = "dtoverlay=spi0-1cs,cs0_pin=22${@' dtoverlay=ads1263-waveshare' if d.getVar('GEOPHONE_ADC_DRIVER') == 'iio' else ''}"
+    # An external chip on a Pi 5/CM5 must be rtc0 (the kernel sets the clock from rtc0):
+    # switch the onboard RTC off.
+    GEOPHONE_CONFIG_RTC = "${@'' if d.getVar('GEOPHONE_RTC') in ('none', 'rpi') else ('dtparam=rtc=off ' if d.getVar('GEOPHONE_PI5') == '1' else '') + 'dtoverlay=i2c-rtc,' + d.getVar('GEOPHONE_RTC') + (',i2c_csi_dsi' if d.getVar('GEOPHONE_RTC_BUS') == 'i2c_csi_dsi' else '')}"
+    RPI_EXTRA_CONFIG = "${@'\\n'.join(['', '# PAS node (kas/pas-node.yml)'] + ' '.join(d.getVar(v) for v in ('GEOPHONE_CONFIG_GNSS', 'GEOPHONE_CONFIG_PPS', 'GEOPHONE_CONFIG_ADC', 'GEOPHONE_CONFIG_RTC')).split() + [''])}"
 
     # meta-raspberrypi does not ship spi0-1cs by default: without it the firmware skips
     # the line above and SPI0 stays off.
@@ -56,11 +81,12 @@ local_conf_header:
     do_image_wic[depends] += "geophone-kernel-modules:do_deploy"
 
     # With the GNSS module on UART0: no kernel console or getty there, and U-Boot must not
-    # stop autoboot on the NMEA it receives.
-    OVERRIDES .= ":gnss-${GEOPHONE_GNSS}"
-    CMDLINE_SERIAL:gnss-uart = ""
-    SERIAL_CONSOLES:gnss-uart = ""
-    GEOPHONE_UBOOT_NO_AUTOBOOT_STOP = "${@'1' if d.getVar('GEOPHONE_GNSS') == 'uart' else '0'}"
+    # stop autoboot on the NMEA it receives ("gnss-uart-console"). Not on a Pi 5, whose
+    # console is on the debug connector (ttyAMA10); the CM5 machine moves it to UART0.
+    OVERRIDES .= ":gnss-${GEOPHONE_GNSS}${@':gnss-uart-console' if d.getVar('GEOPHONE_GNSS') == 'uart' and d.getVar('MACHINE') != 'raspberrypi5' else ''}"
+    CMDLINE_SERIAL:gnss-uart-console = ""
+    SERIAL_CONSOLES:gnss-uart-console = ""
+    GEOPHONE_UBOOT_NO_AUTOBOOT_STOP = "${@'1' if d.getVar('GEOPHONE_GNSS') == 'uart' and d.getVar('MACHINE') != 'raspberrypi5' else '0'}"
 
     ISOLATED_CPUS = "3"
     IMAGE_INSTALL:append:pn-geophone-image = " pas-node-conf"

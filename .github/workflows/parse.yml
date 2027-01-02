@@ -14,7 +14,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        machine: [raspberrypi3, raspberrypi4-64, raspberrypi5]
+        machine: [raspberrypi3, raspberrypi3-64, raspberrypi0-2w-64, raspberrypi4-64,
+                  raspberrypi-cm4, raspberrypi5, raspberrypi-cm5]
     steps:
       - uses: actions/checkout@v4
       - name: Install host tools
@@ -26,3 +27,5 @@ jobs:
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - name: Parse recipes and resolve geophone-image
         run: kas shell kas/${{ matrix.machine }}.yml -c "bitbake -p && bitbake -g geophone-image geophone-bundle"
+      - name: Same with the PAS node hardware (kas/pas-node.yml)
+        run: kas shell kas/${{ matrix.machine }}.yml:kas/pas-node.yml -c "bitbake -p && bitbake -g geophone-image geophone-bundle"

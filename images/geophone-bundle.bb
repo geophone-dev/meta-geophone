@@ -6,9 +6,11 @@ LICENSE = "MIT"
 
 inherit bundle
 
-RAUC_BUNDLE_COMPATIBLE = "geophone-${MACHINE}"
+# Must match system.conf of rauc-conf (recipes-core/rauc/rauc-conf.bbappend).
+GEOPHONE_BOARD ??= "${MACHINE}"
+RAUC_BUNDLE_COMPATIBLE = "geophone-${GEOPHONE_BOARD}"
 RAUC_BUNDLE_VERSION = "${GEOPHONE_VERSION}"
-RAUC_BUNDLE_DESCRIPTION = "Geophone ${MACHINE}"
+RAUC_BUNDLE_DESCRIPTION = "Geophone ${GEOPHONE_BOARD}"
 GEOPHONE_VERSION ??= "0.1.0"
 
 # verity: the bundle is checked block by block while it is installed, and

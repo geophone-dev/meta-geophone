@@ -7,7 +7,9 @@ FILESEXTRAPATHS:prepend := "${GEOPHONE_RAUC_KEYDIR}:"
 
 RAUC_KEYRING_FILE = "ca.cert.pem"
 
-# system.conf carries ${MACHINE} (compatible).
+# system.conf carries the board name (compatible): MACHINE, unless the board file sets
+# GEOPHONE_BOARD (kas/raspberrypi-cm4.yml, which shares MACHINE with the Pi 4).
+GEOPHONE_BOARD ??= "${MACHINE}"
 PACKAGE_ARCH = "${MACHINE_ARCH}"
 
 python geophone_check_keyring() {
@@ -21,5 +23,5 @@ python geophone_check_keyring() {
 do_fetch[prefuncs] += "geophone_check_keyring"
 
 do_install:prepend() {
-    sed -i "s/@@MACHINE@@/${MACHINE}/g" ${UNPACKDIR}/system.conf
+    sed -i "s/@@MACHINE@@/${GEOPHONE_BOARD}/g" ${UNPACKDIR}/system.conf
 }

@@ -1,0 +1,17 @@
+# Raspberry Pi Zero 2 W, 64-bit.
+#   kas build kas/raspberrypi0-2w-64.yml[:kas/pas-node.yml]
+# Same SoC family as the Pi 3 (BCM2710A1) but 512 MB RAM and one micro-USB OTG port (a USB
+# GNSS receiver needs an OTG adapter or hub). Notes for the PAS node: docs/boards.md.
+header:
+  version: 18
+  includes:
+    - kas/base.yml
+
+machine: raspberrypi0-2w-64
+
+local_conf_header:
+  machine: |
+    # Bluetooth off, the PL011 UART on GPIO14/15 (ttyAMA0) instead of the mini UART
+    # (recipes-bsp/bootfiles/rpi-config_git.bbappend).
+    ENABLE_RPI3_SERIAL_CONSOLE = "1"
+    SERIAL_CONSOLES = "115200;ttyAMA0"

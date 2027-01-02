@@ -1,0 +1,20 @@
+# Raspberry Pi Compute Module 5 (eMMC or Lite) on a Waveshare CM5 Mini Base Board
+# (CM5-IO-BASE-A or -B); also fits the official CM5 IO Board.
+#   kas build kas/raspberrypi-cm5.yml[:kas/pas-node.yml]
+# Machine raspberrypi-cm5-io-board: Pi 5 kernel and device trees, serial console on
+# UART0 of the 40-pin header (GPIO14/15) instead of the Pi 5 debug connector. The CM5 has
+# its own RTC; the base board's CR1220/ML1220 holder powers it. Notes: docs/boards.md.
+header:
+  version: 18
+  includes:
+    - kas/base.yml
+
+machine: raspberrypi-cm5-io-board
+
+local_conf_header:
+  machine: |
+    # The CM5's own RTC (battery in the base board's holder): kas/pas-node.yml uses it.
+    GEOPHONE_RTC ?= "rpi"
+    # The machine puts the kernel console on UART0 (dtparam=uart0_console): login there
+    # too, not on the Pi 5 debug UART (ttyAMA10).
+    SERIAL_CONSOLES = "115200;ttyAMA0"
