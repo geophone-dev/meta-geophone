@@ -9,7 +9,7 @@ LICENSE = "CLOSED"
 
 # Private repository: fetched over SSH with the build user's GitHub key.
 SRC_URI = "git://git@github.com/geophone-dev/geophone-node.git;protocol=ssh;branch=main"
-SRCREV = "473997e58cfce34cc154f31b92c007526d65f909"
+SRCREV = "238c12767b58bddbb21d24075f09f4d1db3e4e62"
 PV = "0.1.0+git"
 
 DEPENDS = "openssl miniseed"
