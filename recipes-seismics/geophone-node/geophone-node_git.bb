@@ -18,6 +18,15 @@ inherit cmake
 
 EXTRA_OECMAKE += "-DGEONODE_TESTS=OFF -DGEONODE_SYSTEM_LIBMSEED=ON"
 
+# Keep the full source pin with geod, including in an offline A/B root filesystem.
+# This works with older pins whose geod --version reports only the project version.
+do_install:append() {
+    install -d "${D}${datadir}/${BPN}"
+    printf 'geophone-node %s\n' '${SRCREV}' > "${D}${datadir}/${BPN}/source.manifest"
+}
+
+FILES:${PN} += "${datadir}/${BPN}/source.manifest"
+
 # Both install ${bindir}/geod.
 RCONFLICTS:${PN} = "geod"
 RREPLACES:${PN} = "geod"
