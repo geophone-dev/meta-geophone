@@ -45,10 +45,14 @@ GEOPHONE_RTC_MODULE = "${@geophone_rtc_module(d)}"
 
 # I2C controller drivers for the RTC bus. I2C1 on the 40-pin header is a BCM2835 I2C
 # block on the Pi 3/4/Zero 2 W/CM4 and a DesignWare block in RP1 on the Pi 5/CM5. The
-# CSI/DSI bus (i2c-10) is I2C0 behind a pin mux on the BCM2711 and a BRCMSTB block on the
-# BCM2712.
+# CSI/DSI bus is I2C0 behind a pin mux on the BCM2711 (i2c-10) and a DesignWare block in
+# RP1 on the BCM2712 as well.
 GEOPHONE_RTC_I2C_MODULES = "${@{'i2c1': 'i2c-bcm2835', 'i2c_csi_dsi': 'i2c-bcm2835 i2c-mux-pinctrl'}.get(d.getVar('GEOPHONE_RTC_BUS'), '')}"
-GEOPHONE_RTC_I2C_MODULES:raspberrypi5 = "${@{'i2c1': 'i2c-designware-platform', 'i2c_csi_dsi': 'i2c-brcmstb'}.get(d.getVar('GEOPHONE_RTC_BUS'), '')}"
+GEOPHONE_RTC_I2C_MODULES:raspberrypi5 = "i2c-designware-platform"
+# UART0 (GPIO14/15). On the Pi 5 / CM5 newer udev rules may point serial0 at the console
+# UART instead, so name the device.
+GEOPHONE_GNSS_UART_DEV = "/dev/serial0"
+GEOPHONE_GNSS_UART_DEV:raspberrypi5 = "/dev/ttyAMA0"
 GEOPHONE_HAS_RPI_RTC = "0"
 GEOPHONE_HAS_RPI_RTC:raspberrypi5 = "1"
 
@@ -83,7 +87,7 @@ do_install() {
         install -m 0644 ${UNPACKDIR}/gpsd-gnss-usb.conf \
             ${D}${sysconfdir}/systemd/system/gpsd.service.d/geophone-gnss-usb.conf
     else
-        dev=/dev/serial0
+        dev=${GEOPHONE_GNSS_UART_DEV}
     fi
 
     if [ "${GEOPHONE_PPS}" = 1 ]; then
