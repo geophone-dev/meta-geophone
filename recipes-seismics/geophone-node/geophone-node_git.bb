@@ -9,7 +9,7 @@ LICENSE = "CLOSED"
 
 # Private repository: fetched over SSH with the build user's GitHub key.
 SRC_URI = "git://git@github.com/geophone-dev/geophone-node.git;protocol=ssh;branch=main"
-SRCREV = "b8b1a13ebda841fcc2a86da905a05232ece58d25"
+SRCREV = "473997e58cfce34cc154f31b92c007526d65f909"
 PV = "0.1.0+git"
 
 DEPENDS = "openssl miniseed"
@@ -21,3 +21,7 @@ EXTRA_OECMAKE += "-DGEONODE_TESTS=OFF -DGEONODE_SYSTEM_LIBMSEED=ON"
 # Both install ${bindir}/geod.
 RCONFLICTS:${PN} = "geod"
 RREPLACES:${PN} = "geod"
+
+# geod runs "timeout 3 chronyc -c -n tracking" for its time quality (--time chrony, the
+# default with a hardware ADC).
+RDEPENDS:${PN} += "chronyc coreutils"
