@@ -81,11 +81,13 @@ local_conf_header:
     do_image_wic[depends] += "geophone-kernel-modules:do_deploy"
 
     # With the GNSS module on UART0: no kernel console or getty there, and U-Boot must not
-    # stop autoboot on the NMEA it receives ("gnss-uart-console"). Not on a Pi 5, whose
-    # console is on the debug connector (ttyAMA10); the CM5 machine moves it to UART0.
-    OVERRIDES .= ":gnss-${GEOPHONE_GNSS}${@':gnss-uart-console' if d.getVar('GEOPHONE_GNSS') == 'uart' and d.getVar('MACHINE') != 'raspberrypi5' else ''}"
+    # stop autoboot on the NMEA it receives ("gnss-uart-console"). On a Pi 5 the console
+    # stays on the debug connector, named directly: "serial0" is UART0 there too
+    # ("gnss-uart-debugcon"). The CM5 machine has its console on UART0, like the others.
+    OVERRIDES .= ":gnss-${GEOPHONE_GNSS}${@'' if d.getVar('GEOPHONE_GNSS') != 'uart' else ':gnss-uart-debugcon' if d.getVar('MACHINE') == 'raspberrypi5' else ':gnss-uart-console'}"
     CMDLINE_SERIAL:gnss-uart-console = ""
     SERIAL_CONSOLES:gnss-uart-console = ""
+    CMDLINE_SERIAL:gnss-uart-debugcon = "console=ttyAMA10,115200"
     GEOPHONE_UBOOT_NO_AUTOBOOT_STOP = "${@'1' if d.getVar('GEOPHONE_GNSS') == 'uart' and d.getVar('MACHINE') != 'raspberrypi5' else '0'}"
 
     ISOLATED_CPUS = "3"
